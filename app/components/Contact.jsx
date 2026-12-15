@@ -36,17 +36,17 @@ export default function Contact() {
   };
 
   return (
-    <section id="contact" className="scroll-mt-24 py-16 text-center sm:py-24">
+    <section id="contact" className="scroll-mt-24 py-16 text-left sm:py-24">
       <h3 className="section-heading">Contact</h3>
 
-      <p className="mx-auto max-w-xl text-[var(--fg-muted)]">
+      <p className="max-w-xl text-[var(--fg-muted)]">
         Have a project, internship, or collaboration in mind? Send a note and
         I&apos;ll get back to you.
       </p>
 
       <a
         href={`mailto:${profile.email}`}
-        className="mt-5 inline-flex items-center justify-center gap-2 text-sm font-medium text-[var(--fg)] transition-opacity hover:opacity-60"
+        className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-[var(--fg)] transition-opacity hover:opacity-60"
       >
         <Mail className="h-4 w-4" strokeWidth={1.75} />
         {profile.email}
@@ -57,7 +57,7 @@ export default function Contact() {
           <div>
             <label
               htmlFor="name"
-              className="mb-1.5 block text-center text-sm font-medium text-[var(--fg)]"
+              className="mb-1.5 block text-sm font-medium text-[var(--fg)]"
             >
               Name
             </label>
@@ -65,13 +65,13 @@ export default function Contact() {
               id="name"
               name="name"
               required
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-center text-sm outline-none transition focus:border-black"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--fg)]"
             />
           </div>
           <div>
             <label
               htmlFor="email"
-              className="mb-1.5 block text-center text-sm font-medium text-[var(--fg)]"
+              className="mb-1.5 block text-sm font-medium text-[var(--fg)]"
             >
               Email
             </label>
@@ -80,7 +80,7 @@ export default function Contact() {
               name="email"
               type="email"
               required
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-center text-sm outline-none transition focus:border-black"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--fg)]"
             />
           </div>
         </div>
@@ -88,7 +88,7 @@ export default function Contact() {
         <div>
           <label
             htmlFor="message"
-            className="mb-1.5 block text-center text-sm font-medium text-[var(--fg)]"
+            className="mb-1.5 block text-sm font-medium text-[var(--fg)]"
           >
             Message
           </label>
@@ -97,14 +97,15 @@ export default function Contact() {
             name="message"
             required
             rows={5}
-            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-center text-sm outline-none transition focus:border-black"
+            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--fg)]"
           />
         </div>
 
         <div className="flex justify-center">
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-medium text-white transition hover:opacity-80"
+            className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition hover:opacity-80"
+            style={{ backgroundColor: "var(--btn-bg)", color: "var(--btn-fg)" }}
           >
             Send message
             <Send className="h-4 w-4" strokeWidth={1.75} />

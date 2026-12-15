@@ -20,9 +20,23 @@ export const metadata = {
     "Mobile & Web Developer based in Phnom Penh. Building thoughtful products for the web.",
 };
 
+const themeInitScript = `
+(() => {
+  try {
+    const stored = localStorage.getItem("theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const dark = stored === "dark" || (!stored && prefersDark);
+    if (dark) document.documentElement.classList.add("dark");
+  } catch (_) {}
+})();
+`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${ibmPlexMono.variable}`}>
+    <html lang="en" className={`${dmSans.variable} ${ibmPlexMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="page-grain antialiased overflow-x-hidden">
         {children}
         <SpeedInsights />

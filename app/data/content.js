@@ -12,6 +12,10 @@ export const profile = {
       href: "https://github.com/Sunly24?tab=repositories",
     },
     {
+      label: "Instagram",
+      href: "https://www.instagram.com/smxxthly",
+    },
+    {
       label: "LinkedIn",
       href: "https://www.linkedin.com/in/sunly-chao-12a10226b",
     },

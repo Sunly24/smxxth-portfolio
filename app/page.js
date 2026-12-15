@@ -1,4 +1,5 @@
 import Navbar from "./components/Navbar";
+import SocialRail from "./components/SocialRail";
 import Hero from "./components/Hero";
 import About from "./components/About";
 import Experience from "./components/Experience";
@@ -10,6 +11,7 @@ export default function Home() {
   return (
     <>
       <Navbar />
+      <SocialRail />
       <div className="mx-auto min-h-screen max-w-5xl px-6 sm:px-8">
         <main>
           <Hero />

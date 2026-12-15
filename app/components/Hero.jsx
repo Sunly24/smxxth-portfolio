@@ -21,7 +21,7 @@ export default function Hero() {
         <a
           href="#work"
           className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition hover:opacity-80"
-          style={{ backgroundColor: "#0a0a0a", color: "#ffffff" }}
+          style={{ backgroundColor: "var(--btn-bg)", color: "var(--btn-fg)" }}
         >
           View work
         </a>
