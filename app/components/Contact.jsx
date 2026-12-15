@@ -1,17 +1,24 @@
-import React, { useState } from "react";
-import Image from "next/image";
-import { assets } from "@/assets/assets";
-import { motion } from "motion/react";
+"use client";
 
-const Contact = () => {
+import { useState } from "react";
+import { Mail, Send } from "lucide-react";
+import { profile } from "@/app/data/content";
+
+export default function Contact() {
   const [result, setResult] = useState("");
 
   const onSubmit = async (event) => {
     event.preventDefault();
-    setResult("Sending....");
-    const formData = new FormData(event.target);
+    setResult("Sending…");
 
-    formData.append("access_key", "57f1c634-8f3d-4d10-bd8c-6ea46aac0f89");
+    const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+    if (!accessKey) {
+      setResult("Missing form key. Add NEXT_PUBLIC_WEB3FORMS_KEY to .env.local");
+      return;
+    }
+
+    const formData = new FormData(event.target);
+    formData.append("access_key", accessKey);
 
     const response = await fetch("https://api.web3forms.com/submit", {
       method: "POST",
@@ -21,92 +28,99 @@ const Contact = () => {
     const data = await response.json();
 
     if (data.success) {
-      setResult("Form Submitted Successfully");
+      setResult("Message sent — thanks for reaching out.");
       event.target.reset();
     } else {
-      console.log("Error", data);
-      setResult(data.message);
+      setResult(data.message || "Something went wrong. Please try email instead.");
     }
   };
 
   return (
-    <div
-      id="contact"
-      className="w-full px-[12%] py-10 scroll-mt bg-no-repeat bg-center bg-[length:90%_auto]"
-    >
-      <motion.h4
-        initial={{ y: -20, opacity: 0 }}
-        whileInView={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-        className="text-center mb-2 text-lg"
-      >
-        Contact Me
-      </motion.h4>
-      <motion.h2
-        initial={{ y: -20, opacity: 0 }}
-        whileInView={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5, delay: 0.5 }}
-        className="text-center text-5xl"
-      >
-        Get in Touch
-      </motion.h2>
-      <motion.p
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        transition={{ duration: 0.6, delay: 0.8 }}
-        className="text-center max-w-2xl mx-auto mt-5 mb-12"
-      >
-        I'd love to hear from you ! If you have any questions, comments, or
-        feedback, Please use the form below.
-      </motion.p>
+    <section id="contact" className="scroll-mt-24 py-16 text-center sm:py-24">
+      <h3 className="section-heading">Contact</h3>
 
-      <form onSubmit={onSubmit} className="max-w-2xl mx-auto">
-        <div className="grid grid-cols-2 gap-6 mt-10 mb-8">
-          <motion.input
-            initial={{ x: -50, opacity: 0 }}
-            whileInView={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            type="text"
-            placeholder="Enter your name"
+      <p className="mx-auto max-w-xl text-[var(--fg-muted)]">
+        Have a project, internship, or collaboration in mind? Send a note and
+        I&apos;ll get back to you.
+      </p>
+
+      <a
+        href={`mailto:${profile.email}`}
+        className="mt-5 inline-flex items-center justify-center gap-2 text-sm font-medium text-[var(--fg)] transition-opacity hover:opacity-60"
+      >
+        <Mail className="h-4 w-4" strokeWidth={1.75} />
+        {profile.email}
+      </a>
+
+      <form onSubmit={onSubmit} className="mx-auto mt-10 max-w-xl space-y-4">
+        <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
+          <div>
+            <label
+              htmlFor="name"
+              className="mb-1.5 block text-center text-sm font-medium text-[var(--fg)]"
+            >
+              Name
+            </label>
+            <input
+              id="name"
+              name="name"
+              required
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-center text-sm outline-none transition focus:border-black"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="email"
+              className="mb-1.5 block text-center text-sm font-medium text-[var(--fg)]"
+            >
+              Email
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-center text-sm outline-none transition focus:border-black"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="message"
+            className="mb-1.5 block text-center text-sm font-medium text-[var(--fg)]"
+          >
+            Message
+          </label>
+          <textarea
+            id="message"
+            name="message"
             required
-            className="flex-1 p-3 outline-none border-[0.5px] border-gray-400 rounded-md bg-white"
-            name="name"
-          />
-          <motion.input
-            initial={{ x: 50, opacity: 0 }}
-            whileInView={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
-            type="email"
-            placeholder="Enter your email"
-            required
-            className="flex-1 p-3 outline-none border-[0.5px] border-gray-400 rounded-md bg-white"
-            name="email"
+            rows={5}
+            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-center text-sm outline-none transition focus:border-black"
           />
         </div>
-        <motion.textarea
-          initial={{ y: 30, opacity: 0 }}
-          whileInView={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.8 }}
-          rows="6"
-          placeholder="Enter your message"
-          required
-          className="w-full p-4 outline-none border-[0.5px] border-gray-400 rounded-md bg-white mb-6"
-          name="message"
-        ></motion.textarea>
-        <motion.button
-          initial={{ y: 30, opacity: 0 }}
-          whileInView={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.6 }}
-          type="submit"
-          className="py-3 px-8 w-max flex items-center justify-between gap-2 bg-black/80 text-white rounded-full max-auto hover:bg-black duration-500"
-        >
-          Submit now
-          <Image src={assets.right_arrow_white} alt="" className="w-4" />
-        </motion.button>
-        <p className="mt-4">{result}</p>
-      </form>
-    </div>
-  );
-};
 
-export default Contact;
+        <div className="flex justify-center">
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 rounded-full bg-black px-6 py-3 text-sm font-medium text-white transition hover:opacity-80"
+          >
+            Send message
+            <Send className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        </div>
+
+        {result ? (
+          <p className="text-center text-sm text-[var(--fg-muted)]" aria-live="polite">
+            {result}
+          </p>
+        ) : null}
+      </form>
+
+      <footer className="mt-16 border-t border-[var(--border)] pt-6 text-sm text-[var(--fg-faint)]">
+        <p>© {new Date().getFullYear()} Chao Sunly</p>
+      </footer>
+    </section>
+  );
+}

@@ -1,0 +1,155 @@
+export const profile = {
+  name: "Chao Sunly",
+  role: "Mobile & Web Developer",
+  location: "Phnom Penh",
+  blurb:
+    "I build thoughtful web and mobile products — from POS systems to tourism apps — with a focus on clean interfaces and real-world usefulness.",
+  email: "sonlychao169@gmail.com",
+  resume: "/Chao-Sunly-Resume.pdf",
+  socials: [
+    {
+      label: "GitHub",
+      href: "https://github.com/Sunly24?tab=repositories",
+    },
+    {
+      label: "LinkedIn",
+      href: "https://www.linkedin.com/in/sunly-chao-12a10226b",
+    },
+    {
+      label: "Twitter",
+      href: "https://x.com/smxxthly",
+    },
+  ],
+};
+
+export const navLinks = [
+  { label: "About", href: "#about" },
+  { label: "Experience", href: "#experience" },
+  { label: "Work", href: "#work" },
+  { label: "Contact", href: "#contact" },
+];
+
+export const about = {
+  paragraphs: [
+    "Motivated and detail-oriented web and mobile development student applying academic knowledge to real-world projects. Passionate about learning and contributing to innovative applications that make daily work simpler.",
+    "I enjoy solving problems end-to-end — shaping the interface, wiring the backend, and shipping something people can actually use. Strong interest in exploring new technologies to deliver impactful solutions.",
+  ],
+  skills: [
+    "JavaScript",
+    "React",
+    "Express",
+    "Python",
+    "HTML",
+    "CSS",
+    "Node.js",
+  ],
+  additional: [
+    {
+      label: "Languages",
+      value: "English · Khmer",
+    },
+    {
+      label: "Soft Skills",
+      value: "Teamwork · Problem Solving · Communication · Proactive",
+    },
+    {
+      label: "Certificates",
+      value: "IELTS · Udemy Python Pro Bootcamp",
+    },
+    {
+      label: "Awards",
+      value: "Techo Scholarship",
+    },
+  ],
+  education: [
+    {
+      school: "Cambodia Academy of Digital Technology (CADT)",
+      detail: "Bachelor of Computer Science — Software Engineering",
+      dates: "Jan 2023 — Jun 2026",
+    },
+    {
+      school: "Australian Centre for Education (ACE)",
+      detail: "General English Program (GEP)",
+      dates: "Mar 2023 — Jun 2026",
+    },
+  ],
+};
+
+export const experience = [
+  {
+    dates: "Sep — Dec 2025",
+    title: "Full-Stack Developer",
+    org: "DERTAM APP",
+    type: "Capstone Project",
+    bullets: [
+      "Integrating essential travel tools into one user-friendly tourism platform.",
+      "Providing up-to-date destination info, operating hours, interactive maps, and nearby services.",
+    ],
+    tech: ["React", "JavaScript", "Node.js"],
+  },
+  {
+    dates: "Apr — Jul 2025",
+    title: "Full-Stack Developer",
+    org: "JONGBAN STORE",
+    type: "Internship Project",
+    bullets: [
+      "Building a modern Point-of-Sale system to automate daily business operations.",
+      "Reducing human error and improving admin control and customer experience.",
+    ],
+    tech: ["React", "JavaScript", "Express"],
+  },
+  {
+    dates: "2025",
+    title: "Developer",
+    org: "Rexform IAM",
+    type: "Project",
+    bullets: [
+      "Building privacy-first identity and access management on the Ory open-source IAM ecosystem.",
+      "Custom permissions, zero-knowledge proxy management, and secure authentication for organizational control.",
+    ],
+    tech: ["Ory", "IAM", "Security"],
+  },
+];
+
+export const projects = [
+  {
+    title: "Rexform IAM",
+    description:
+      "Privacy-first digital infrastructure — secure identity and access management designed for organizations that value privacy, ownership, and control.",
+    tech: ["Ory", "IAM", "Security"],
+    link: "https://rexform.com",
+    image: "/work-rexform.jpg",
+    tag: "PLATFORM",
+    label: "REXFORM",
+  },
+  {
+    title: "DERTAM APP",
+    description:
+      "Tourism application that packs travel tools, destination info, and nearby services into one platform.",
+    tech: ["React", "JavaScript", "Maps"],
+    link: "https://github.com/yourusername/dertam-app",
+    image: "/work-1.png",
+    tag: "MOBILE",
+    label: "DERTAM",
+  },
+  {
+    title: "MovieLand",
+    description:
+      "Web app for searching movies with a clean catalog-style browsing experience.",
+    tech: ["React", "API", "JavaScript"],
+    link: "https://github.com/yourusername/movieland",
+    image: "/work-2.png",
+    tag: "WEB",
+    label: "MOVIELAND",
+  },
+  {
+    title: "JONGBAN-STORE",
+    description:
+      "Point-of-Sale web application built to streamline store operations and customer checkout.",
+    tech: ["React", "Express", "POS"],
+    link: "https://jongban.e-khmer.com",
+    image: "/work-4.png",
+    tag: "WEB",
+    label: "JONGBAN",
+  },
+];

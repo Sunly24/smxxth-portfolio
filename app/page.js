@@ -1,20 +1,25 @@
-"use client"
-import About from "./components/About";
-import Header from "./components/Header";
 import Navbar from "./components/Navbar";
+import Hero from "./components/Hero";
+import About from "./components/About";
+import Experience from "./components/Experience";
 import Work from "./components/Work";
+import UpClose from "./components/UpClose";
 import Contact from "./components/Contact";
-import Footer from "./components/Footer";
 
 export default function Home() {
   return (
     <>
       <Navbar />
-      <Header />
-      <About />
-      <Work />
-      <Contact />
-      <Footer />
+      <div className="mx-auto min-h-screen max-w-5xl px-6 sm:px-8">
+        <main>
+          <Hero />
+          <About />
+          <Experience />
+          <Work />
+          <UpClose />
+          <Contact />
+        </main>
+      </div>
     </>
   );
 }
