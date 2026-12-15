@@ -118,6 +118,12 @@ a {
   scrollbar-width: none;
   -ms-overflow-style: none;
   cursor: grab;
+  /* Programmatic scrollLeft drives the step; don't let CSS smooth-scroll fight it. */
+  scroll-behavior: auto;
+  /* Vertical swipes scroll the page. Horizontal swipes are handled in JS. */
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+  user-select: none;
 }
 
 .upclose-track::-webkit-scrollbar {
