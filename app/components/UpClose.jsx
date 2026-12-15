@@ -85,10 +85,12 @@ function projectTitleAt(index) {
   return projects[normalized].title;
 }
 
-function ProjectSlide({ project, index, onCardClick }) {
+function ProjectSlide({ project, index, active, onCardClick }) {
   return (
     <button
       type="button"
+      tabIndex={active ? 0 : -1}
+      aria-current={active ? "true" : undefined}
       onClick={(event) => onCardClick(event, project.link)}
       onDragStart={(event) => event.preventDefault()}
       className="group relative h-[52vw] max-h-[420px] min-h-[220px] w-[82vw] max-w-[920px] shrink-0 overflow-hidden rounded-2xl text-left sm:h-[42vw] sm:rounded-3xl"
@@ -126,6 +128,11 @@ export default function UpClose() {
   const trackRef = useRef(null);
   const movedRef = useRef(false);
   const [dragging, setDragging] = useState(false);
+  // Only the centered slide is in the tab order. Duplicate copies and the
+  // offscreen slides stay out, so Tab cannot scroll the track away from indexRef.
+  const [activeIndex, setActiveIndex] = useState(projects.length);
+  const setActiveIndexRef = useRef(setActiveIndex);
+  setActiveIndexRef.current = setActiveIndex;
 
   const loopedProjects = Array.from({ length: LOOP_COPIES }, () => projects).flat();
 
@@ -156,9 +163,21 @@ export default function UpClose() {
       samples: [],
     };
 
+    let syncingFocus = false;
+
     const markSettled = () => {
       el.dataset.activeTitle = projectTitleAt(indexRef.current);
       el.dataset.animating = animating ? "true" : "false";
+      setActiveIndexRef.current(indexRef.current);
+    };
+
+    const focusSettledSlide = () => {
+      const button = el.children[indexRef.current];
+      if (!(button instanceof HTMLElement)) return;
+      if (!el.contains(document.activeElement) || document.activeElement === button) return;
+      syncingFocus = true;
+      button.focus({ preventScroll: true });
+      syncingFocus = false;
     };
 
     const finish = (index) => {
@@ -172,6 +191,7 @@ export default function UpClose() {
       animating = false;
       animEndsAt = 0;
       markSettled();
+      focusSettledSlide();
       tryUnlock();
     };
 
@@ -366,6 +386,26 @@ export default function UpClose() {
       drag.active = false;
     };
 
+    const onFocusIn = (event) => {
+      if (syncingFocus) return;
+      const button = event.target instanceof Element ? event.target.closest("button") : null;
+      if (!button || !el.contains(button)) return;
+      const index = [...el.children].indexOf(button);
+      if (index < 0 || index === indexRef.current) return;
+      // Focus moved to another slide (and the browser may already have scrolled
+      // the hidden track to reveal it). Catch up before the next gesture.
+      indexRef.current = index;
+      animateTo(index, STEP_MS);
+    };
+
+    const onKeyDown = (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      const button = event.target instanceof Element ? event.target.closest("button") : null;
+      if (!button || !el.contains(button)) return;
+      event.preventDefault();
+      step(event.key === "ArrowRight" ? 1 : -1);
+    };
+
     centerCurrent();
     el.dataset.carouselReady = "true";
 
@@ -375,6 +415,8 @@ export default function UpClose() {
     el.addEventListener("pointerup", endDrag);
     el.addEventListener("pointercancel", endDrag);
     el.addEventListener("pointerleave", onPointerLeave);
+    el.addEventListener("focusin", onFocusIn);
+    el.addEventListener("keydown", onKeyDown);
 
     const ro = new ResizeObserver(() => {
       if (Math.abs(el.clientWidth - lastWidth) < 1) return;
@@ -393,6 +435,8 @@ export default function UpClose() {
       el.removeEventListener("pointerup", endDrag);
       el.removeEventListener("pointercancel", endDrag);
       el.removeEventListener("pointerleave", onPointerLeave);
+      el.removeEventListener("focusin", onFocusIn);
+      el.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
@@ -421,6 +465,7 @@ export default function UpClose() {
             key={`${project.title}-${index}`}
             project={project}
             index={index}
+            active={index === activeIndex}
             onCardClick={onCardClick}
           />
         ))}
