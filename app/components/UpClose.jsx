@@ -151,6 +151,12 @@ export default function UpClose() {
     let lastWheelEvent = 0;
     let lastWidth = el.clientWidth;
     let draggingHoriz = false;
+    // Chrome and Firefox focus the button under a press even when tabIndex is
+    // -1. That focus is not keyboard navigation; ignore it until the gesture
+    // (and the focus event that can follow pointerup) has finished.
+    let pointerSuppressesFocus = false;
+    let pointerFocusToken = 0;
+    let removePointerFocusListeners = () => {};
 
     const drag = {
       active: false,
@@ -161,9 +167,40 @@ export default function UpClose() {
       startScroll: 0,
       axis: null,
       samples: [],
+      // Set when a press catches an in-flight settle. indexRef is already the
+      // animation's target, so the gesture steps from that card.
+      caughtSettle: false,
+      resumeMs: RETURN_MS,
     };
 
     let syncingFocus = false;
+
+    const beginPointerFocusSuppression = () => {
+      removePointerFocusListeners();
+      const token = ++pointerFocusToken;
+      pointerSuppressesFocus = true;
+      const end = () => {
+        removePointerFocusListeners();
+        requestAnimationFrame(() => {
+          if (pointerFocusToken === token) pointerSuppressesFocus = false;
+        });
+      };
+      removePointerFocusListeners = () => {
+        window.removeEventListener("pointerup", end, true);
+        window.removeEventListener("pointercancel", end, true);
+      };
+      window.addEventListener("pointerup", end, true);
+      window.addEventListener("pointercancel", end, true);
+    };
+
+    const stopSettle = () => {
+      const remaining = Math.max(0, animEndsAt - performance.now());
+      cancelAnimationFrame(raf);
+      animating = false;
+      animEndsAt = 0;
+      el.dataset.animating = "false";
+      return Math.max(80, remaining);
+    };
 
     const markSettled = () => {
       el.dataset.activeTitle = projectTitleAt(indexRef.current);
@@ -292,9 +329,38 @@ export default function UpClose() {
       step(direction);
     };
 
+    const onMouseDown = (event) => {
+      if (event.button !== 0) return;
+      const button = event.target instanceof Element ? event.target.closest("button") : null;
+      if (!button || !el.contains(button)) return;
+      const index = [...el.children].indexOf(button);
+      // Keep pointer focus on the centered card so a click there can still be
+      // followed by arrow keys. Peeking cards must not take focus: the browser
+      // would scroll them into view and onFocusIn would retarget the drag.
+      if (index < 0 || index === indexRef.current) return;
+      event.preventDefault();
+    };
+
     const onPointerDown = (event) => {
       if (event.button !== 0) return;
-      if (drag.active || animating) return;
+      // Arm this before focusin, which fires after pointerdown. A second
+      // pointer must not reset the gesture already being tracked.
+      beginPointerFocusSuppression();
+      if (drag.active) return;
+
+      // Always reset, including when this press interrupts a settle. Leaving
+      // the previous drag's flag set would swallow the next click, and leaving
+      // it clear would let an untracked drag open the project.
+      movedRef.current = false;
+
+      if (animating) {
+        drag.caughtSettle = true;
+        drag.resumeMs = stopSettle();
+      } else {
+        drag.caughtSettle = false;
+        drag.resumeMs = RETURN_MS;
+      }
+
       drag.active = true;
       drag.captured = false;
       drag.pointerId = event.pointerId;
@@ -303,7 +369,6 @@ export default function UpClose() {
       drag.startScroll = el.scrollLeft;
       drag.axis = null;
       drag.samples = [{ x: event.clientX, t: performance.now() }];
-      movedRef.current = false;
     };
 
     const onPointerMove = (event) => {
@@ -345,11 +410,17 @@ export default function UpClose() {
     const endDrag = (event) => {
       if (!drag.active || (event && event.pointerId !== drag.pointerId)) return;
       const axis = drag.axis;
+      const caughtSettle = drag.caughtSettle;
+      const resumeMs = drag.resumeMs;
       const cancelled = event?.type === "pointercancel";
       const dx = event ? event.clientX - drag.startX : 0;
+      const dy = event ? event.clientY - drag.startY : 0;
       const velocity = pointerVelocity(drag.samples);
+      // A drag is never a click, even if pointermove was coalesced away.
+      if (Math.hypot(dx, dy) > 8) movedRef.current = true;
 
       drag.active = false;
+      drag.caughtSettle = false;
       drag.axis = null;
       drag.samples = [];
       if (drag.captured && event) {
@@ -365,7 +436,12 @@ export default function UpClose() {
         setDragging(false);
       }
 
-      if (axis !== "x") return;
+      if (axis !== "x") {
+        // Click or vertical scroll. Continue the settle this press caught
+        // instead of leaving the track mid-flight.
+        if (caughtSettle) animateTo(indexRef.current, resumeMs);
+        return;
+      }
 
       if (cancelled) {
         animateTo(indexRef.current, RETURN_MS);
@@ -378,12 +454,20 @@ export default function UpClose() {
       if (Math.abs(dx) >= distanceThreshold) direction = dx < 0 ? 1 : -1;
       else if (Math.abs(velocity) >= SWIPE_VELOCITY) direction = velocity < 0 ? 1 : -1;
 
+      // indexRef is the settle target when this gesture interrupted one, so
+      // the new swipe moves one card from that card rather than being dropped.
       if (!step(direction)) animateTo(indexRef.current, RETURN_MS);
     };
 
     const onPointerLeave = () => {
       if (!drag.active || drag.captured) return;
+      const caughtSettle = drag.caughtSettle;
+      const resumeMs = drag.resumeMs;
       drag.active = false;
+      drag.caughtSettle = false;
+      drag.axis = null;
+      drag.samples = [];
+      if (caughtSettle) animateTo(indexRef.current, resumeMs);
     };
 
     const onFocusIn = (event) => {
@@ -391,15 +475,34 @@ export default function UpClose() {
       const button = event.target instanceof Element ? event.target.closest("button") : null;
       if (!button || !el.contains(button)) return;
       const index = [...el.children].indexOf(button);
-      if (index < 0 || index === indexRef.current) return;
-      // Focus moved to another slide (and the browser may already have scrolled
-      // the hidden track to reveal it). Catch up before the next gesture.
+      if (index < 0) return;
+
+      const pointerFocus =
+        drag.active ||
+        pointerSuppressesFocus ||
+        (typeof button.matches === "function" && !button.matches(":focus-visible"));
+      if (pointerFocus) {
+        // Undo a scroll-into-view the browser applied while focusing the
+        // pressed card. Keyboard focus is not corrected here; it syncs below.
+        if (!drag.axis) {
+          el.scrollLeft = drag.active ? drag.startScroll : scrollLeftToCenter(el, indexRef.current);
+        }
+        return;
+      }
+
+      if (index === indexRef.current) return;
+      // Keyboard focus moved to another slide (and the browser may already
+      // have scrolled the hidden track to reveal it). Catch up before the
+      // next gesture.
       indexRef.current = index;
       animateTo(index, STEP_MS);
     };
 
     const onKeyDown = (event) => {
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      // Alt/Meta+Arrow is history navigation. Ctrl/Shift+Arrow belong to the
+      // browser and OS as well, so only an unmodified arrow moves a card.
+      if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
       const button = event.target instanceof Element ? event.target.closest("button") : null;
       if (!button || !el.contains(button)) return;
       event.preventDefault();
@@ -410,6 +513,7 @@ export default function UpClose() {
     el.dataset.carouselReady = "true";
 
     el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("mousedown", onMouseDown);
     el.addEventListener("pointerdown", onPointerDown);
     el.addEventListener("pointermove", onPointerMove, { passive: false });
     el.addEventListener("pointerup", endDrag);
@@ -428,8 +532,10 @@ export default function UpClose() {
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(wheelTimer);
+      removePointerFocusListeners();
       ro.disconnect();
       el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("mousedown", onMouseDown);
       el.removeEventListener("pointerdown", onPointerDown);
       el.removeEventListener("pointermove", onPointerMove);
       el.removeEventListener("pointerup", endDrag);
