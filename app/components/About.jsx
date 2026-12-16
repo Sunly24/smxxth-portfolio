@@ -19,9 +19,18 @@ export default function About() {
             <Code2 className="h-4 w-4" strokeWidth={1.75} />
             Skills
           </div>
-          <div className="flex flex-wrap gap-2">
-            {about.skills.map((skill) => (
-              <TechChip key={skill} label={skill} />
+          <div className="space-y-4">
+            {about.skillGroups.map((group) => (
+              <div key={group.label}>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--fg-faint)]">
+                  {group.label}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {group.items.map((skill) => (
+                    <TechChip key={skill} label={skill} />
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </div>

@@ -71,14 +71,23 @@ export const about = {
     "Motivated and detail-oriented web and mobile development student applying academic knowledge to real-world projects. Passionate about learning and contributing to innovative applications that make daily work simpler.",
     "I enjoy solving problems end-to-end — shaping the interface, wiring the backend, and shipping something people can actually use. Strong interest in exploring new technologies to deliver impactful solutions.",
   ],
-  skills: [
-    "JavaScript",
-    "React",
-    "Express",
-    "Python",
-    "HTML",
-    "CSS",
-    "Node.js",
+  skillGroups: [
+    {
+      label: "Programming",
+      items: ["TypeScript", "Python", "Rust"],
+    },
+    {
+      label: "Frameworks",
+      items: ["React", "NextJS", "Laravel", "Flutter"],
+    },
+    {
+      label: "Databases",
+      items: ["Postgres", "MySQL"],
+    },
+    {
+      label: "Tools",
+      items: ["Git", "Docker", "AWS"],
+    },
   ],
   additional: [
     {
@@ -122,7 +131,7 @@ export const experience = [
       "Integrating essential travel tools into one user-friendly tourism platform.",
       "Providing up-to-date destination info, operating hours, interactive maps, and nearby services.",
     ],
-    tech: ["React", "JavaScript", "Node.js"],
+    tech: ["NextJS", "TypeScript", "Flutter", "MySQL", "Laravel"],
   },
   {
     dates: "Apr — Jul 2025",
@@ -133,7 +142,7 @@ export const experience = [
       "Building a modern Point-of-Sale system to automate daily business operations.",
       "Reducing human error and improving admin control and customer experience.",
     ],
-    tech: ["React", "JavaScript", "Express"],
+    tech: ["React", "TypeScript", "MySQL", "Laravel"],
   },
   {
     dates: "2025",
@@ -144,7 +153,7 @@ export const experience = [
       "Building privacy-first identity and access management on the Ory open-source IAM ecosystem.",
       "Custom permissions, zero-knowledge proxy management, and secure authentication for organizational control.",
     ],
-    tech: ["Ory", "IAM", "Security"],
+    tech: ["Ory", "TypeScript", "NextJS"],
   },
 ];
 
@@ -153,8 +162,8 @@ export const projects = [
     title: "Rexform IAM",
     description:
       "Privacy-first digital infrastructure — secure identity and access management designed for organizations that value privacy, ownership, and control.",
-    tech: ["Ory", "IAM", "Security"],
-    link: "https://rexform.com",
+    tech: ["Ory", "TypeScript", "NextJS"],
+    link: "https://rexform.org",
     image: "/work-rexform.jpg",
     tag: "PLATFORM",
     label: "REXFORM",
@@ -163,8 +172,8 @@ export const projects = [
     title: "DERTAM APP",
     description:
       "Tourism application that packs travel tools, destination info, and nearby services into one platform.",
-    tech: ["React", "JavaScript", "Maps"],
-    link: "https://github.com/yourusername/dertam-app",
+    tech: ["NextJS", "TypeScript", "Flutter", "MySQL", "Laravel"],
+    link: "https://github.com/KhengChamnan/DerTam",
     image: "/work-1.png",
     tag: "MOBILE",
     label: "DERTAM",
@@ -173,8 +182,8 @@ export const projects = [
     title: "MovieLand",
     description:
       "Web app for searching movies with a clean catalog-style browsing experience.",
-    tech: ["React", "API", "JavaScript"],
-    link: "https://github.com/yourusername/movieland",
+    tech: ["React", "TypeScript", "API"],
+    link: "https://github.com/Sunly24/movieland",
     image: "/work-2.png",
     tag: "WEB",
     label: "MOVIELAND",
@@ -183,7 +192,7 @@ export const projects = [
     title: "JONGBAN-STORE",
     description:
       "Point-of-Sale web application built to streamline store operations and customer checkout.",
-    tech: ["React", "Express", "POS"],
+    tech: ["React", "TypeScript", "MySQL", "Laravel"],
     link: "https://jongban.e-khmer.com",
     image: "/work-4.png",
     tag: "WEB",

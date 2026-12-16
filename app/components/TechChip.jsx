@@ -20,15 +20,20 @@ function pickCollection(source, names) {
 
 addCollection(
   pickCollection(logosIcons, [
-    "javascript",
+    "typescript-icon",
     "react",
     "python",
-    "html-5",
-    "css-3",
-    "nodejs-icon",
     "google-maps",
-    "openapi-icon",
-  ])
+    "git-icon",
+    "docker-icon",
+    "aws",
+    "nextjs-icon",
+    "laravel",
+    "postgresql",
+    "rust",
+    "flutter-icon",
+    "mysql-icon",
+  ]),
 );
 addCollection(pickCollection(simpleIconsData, ["express", "ory"]));
 addCollection(
@@ -37,38 +42,41 @@ addCollection(
     "shield-account",
     "shield-check",
     "code-tags",
-  ])
+  ]),
 );
 
 /**
  * Official brand logos — same idea as antfu.me (real brand assets in soft chips).
  */
 const ICON_MAP = {
-  JavaScript: { icon: "logos:javascript" },
+  TypeScript: { icon: "logos:typescript-icon" },
   React: { icon: "logos:react" },
-  Express: { icon: "simple-icons:express", color: "currentColor" },
+  NextJS: { icon: "logos:nextjs-icon" },
   Python: { icon: "logos:python" },
-  HTML: { icon: "logos:html-5" },
-  CSS: { icon: "logos:css-3" },
-  "Node.js": { icon: "logos:nodejs-icon" },
+  Laravel: { icon: "logos:laravel" },
+  Postgres: { icon: "logos:postgresql" },
+  Rust: { icon: "logos:rust" },
+  Git: { icon: "logos:git-icon" },
+  Docker: { icon: "logos:docker-icon" },
+  AWS: { icon: "logos:aws" },
   Maps: { icon: "logos:google-maps" },
-  API: { icon: "logos:openapi-icon" },
-  POS: { icon: "mdi:point-of-sale", color: "#6366F1" },
   Ory: { icon: "simple-icons:ory", color: "#5528FF" },
-  IAM: { icon: "mdi:shield-account", color: "currentColor" },
-  Security: { icon: "mdi:shield-check", color: "#16A34A" },
+  Flutter: { icon: "logos:flutter-icon" },
+  MySQL: { icon: "logos:mysql-icon" },
 };
 
 export default function TechChip({ label }) {
-  const entry = ICON_MAP[label] || { icon: "mdi:code-tags", color: "currentColor" };
+  const entry = ICON_MAP[label] || {
+    icon: "mdi:code-tags",
+    color: "currentColor",
+  };
 
   return (
     <span className="tech-chip">
       <Icon
         icon={entry.icon}
         className="tech-chip-icon"
-        width="1.1em"
-        height="1.1em"
+        height="1.15em"
         style={entry.color ? { color: entry.color } : undefined}
         aria-hidden="true"
       />
