@@ -512,6 +512,42 @@ export default function UpClose() {
     centerCurrent();
     el.dataset.carouselReady = "true";
 
+    let paused = false;
+    let inView = false;
+    const section = el.parentElement;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+      },
+      { threshold: 0.45 }
+    );
+    if (section) observer.observe(section);
+
+    const pauseAutoplay = () => {
+      paused = true;
+    };
+    const resumeAutoplay = () => {
+      paused = false;
+    };
+    const autoplay = prefersReducedMotion()
+      ? 0
+      : window.setInterval(() => {
+          if (
+            paused ||
+            !inView ||
+            drag.active ||
+            animating ||
+            gestureLocked ||
+            document.hidden
+          ) {
+            return;
+          }
+          step(1);
+        }, 5000);
+
+    el.addEventListener("pointerenter", pauseAutoplay);
+    el.addEventListener("pointerleave", resumeAutoplay);
+
     el.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("mousedown", onMouseDown);
     el.addEventListener("pointerdown", onPointerDown);
@@ -532,8 +568,12 @@ export default function UpClose() {
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(wheelTimer);
+      window.clearInterval(autoplay);
+      observer.disconnect();
       removePointerFocusListeners();
       ro.disconnect();
+      el.removeEventListener("pointerenter", pauseAutoplay);
+      el.removeEventListener("pointerleave", resumeAutoplay);
       el.removeEventListener("wheel", onWheel);
       el.removeEventListener("mousedown", onMouseDown);
       el.removeEventListener("pointerdown", onPointerDown);

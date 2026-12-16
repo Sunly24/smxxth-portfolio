@@ -26,6 +26,39 @@ export const profile = {
   ],
 };
 
+export const portraits = [
+  {
+    src: "/portrait.jpg",
+    alt: "Chao Sunly",
+    position: "center 58%",
+  },
+  {
+    src: "/photos/crown.jpg",
+    alt: "A glass tower crowned in gold light, Phnom Penh",
+    position: "center 62%",
+  },
+  {
+    src: "/photos/rain.jpg",
+    alt: "Red flowers in the rain",
+    position: "center 55%",
+  },
+  {
+    src: "/photos/night.jpg",
+    alt: "A night street in Phnom Penh",
+    position: "center 45%",
+  },
+  {
+    src: "/photos/sunset.jpg",
+    alt: "Sunset over the rooftops",
+    position: "center 40%",
+  },
+  {
+    src: "/photos/street.jpg",
+    alt: "An evening street under a heavy sky",
+    position: "center 35%",
+  },
+];
+
 export const navLinks = [
   { label: "About", href: "#about" },
   { label: "Experience", href: "#experience" },
