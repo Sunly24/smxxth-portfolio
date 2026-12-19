@@ -1,11 +1,11 @@
-import Navbar from "./components/Navbar";
-import SocialRail from "./components/SocialRail";
-import Hero from "./components/Hero";
-import About from "./components/About";
-import Experience from "./components/Experience";
-import Work from "./components/Work";
-import UpClose from "./components/UpClose";
-import Contact from "./components/Contact";
+import Navbar from "./components/layout/Navbar";
+import SocialRail from "./components/layout/SocialRail";
+import Hero from "./components/sections/Hero";
+import About from "./components/sections/About";
+import Experience from "./components/sections/Experience";
+import Work from "./components/sections/Work";
+import UpClose from "./components/sections/UpClose";
+import Contact from "./components/sections/Contact";
 
 export default function Home() {
   return (

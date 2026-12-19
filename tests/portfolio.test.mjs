@@ -106,21 +106,26 @@ describe("profile and socials", () => {
       );
     }
 
-    const navbarSrc = fs.readFileSync(path.join(componentsDir, "Navbar.jsx"), "utf8");
-    const socialRailSrc = fs.readFileSync(path.join(componentsDir, "SocialRail.jsx"), "utf8");
-    const navbarIcons = extractObjectKeys(navbarSrc, "socialIcons");
-    const railIcons = extractObjectKeys(socialRailSrc, "socialIcons");
+    const socialIconsSrc = fs.readFileSync(path.join(componentsDir, "ui", "SocialIcons.jsx"), "utf8");
+    const sharedIcons = extractObjectKeys(socialIconsSrc, "socialIcons");
 
     for (const social of profile.socials) {
       assert.ok(
-        navbarIcons.has(social.label),
-        `Navbar.jsx socialIcons missing entry for "${social.label}"`,
-      );
-      assert.ok(
-        railIcons.has(social.label),
-        `SocialRail.jsx socialIcons missing entry for "${social.label}"`,
+        sharedIcons.has(social.label),
+        `ui/SocialIcons.jsx socialIcons missing entry for "${social.label}"`,
       );
     }
+
+    const navbarSrc = fs.readFileSync(path.join(componentsDir, "layout", "Navbar.jsx"), "utf8");
+    const socialRailSrc = fs.readFileSync(path.join(componentsDir, "layout", "SocialRail.jsx"), "utf8");
+    assert.ok(
+      navbarSrc.includes('@/app/components/ui/SocialIcons'),
+      "layout/Navbar.jsx must import socialIcons from @/app/components/ui/SocialIcons",
+    );
+    assert.ok(
+      socialRailSrc.includes('@/app/components/ui/SocialIcons'),
+      "layout/SocialRail.jsx must import socialIcons from @/app/components/ui/SocialIcons",
+    );
   });
 });
 
@@ -128,12 +133,10 @@ describe("navigation anchors", () => {
   it("matches every navLinks href to an id attribute in app/components/*.jsx", () => {
     assert.ok(Array.isArray(navLinks) && navLinks.length > 0);
 
-    const componentFiles = fs
-      .readdirSync(componentsDir)
-      .filter((name) => name.endsWith(".jsx"));
+    const componentFiles = walkFiles(componentsDir, (p) => p.endsWith(".jsx"));
     const ids = new Set();
     for (const file of componentFiles) {
-      const content = fs.readFileSync(path.join(componentsDir, file), "utf8");
+      const content = fs.readFileSync(file, "utf8");
       for (const match of content.matchAll(/\bid="([^"]+)"/g)) {
         ids.add(match[1]);
       }
@@ -154,7 +157,7 @@ describe("skill groups and TechChip icons", () => {
   it("has unique skills and explicit ICON_MAP entries for every skill", () => {
     assert.ok(Array.isArray(about.skillGroups) && about.skillGroups.length > 0);
 
-    const techChipSrc = fs.readFileSync(path.join(componentsDir, "TechChip.jsx"), "utf8");
+    const techChipSrc = fs.readFileSync(path.join(componentsDir, "ui", "TechChip.jsx"), "utf8");
     const iconKeys = extractObjectKeys(techChipSrc, "ICON_MAP");
     const seen = new Set();
 
@@ -254,5 +257,75 @@ describe("env example and layout hygiene", () => {
       /export\s+const\s+metadata\s*=\s*\{[\s\S]*?description\s*:\s*["'`][^"'`]+["'`][\s\S]*?\}/,
       "app/layout.js must export metadata with a non-empty description",
     );
+  });
+});
+
+describe("background effects", () => {
+  it("mounts PlumBackground and SwarmLayer in app/layout.js", () => {
+    const layoutSrc = fs.readFileSync(path.join(rootDir, "app", "layout.js"), "utf8");
+    assert.ok(layoutSrc.includes("<PlumBackground"), "app/layout.js must render <PlumBackground />");
+    assert.ok(layoutSrc.includes("<SwarmLayer"), "app/layout.js must render <SwarmLayer />");
+  });
+
+  it("guards PlumBackground, SwarmLayer, and SwarmCursor for reduced motion, cleanup, and pointer-events", () => {
+    const effectsDir = path.join(componentsDir, "effects");
+    const plumSrc = fs.readFileSync(path.join(effectsDir, "PlumBackground.jsx"), "utf8");
+    assert.ok(plumSrc.includes('"use client"'), "PlumBackground.jsx must be a Client Component");
+    assert.ok(plumSrc.includes("prefers-reduced-motion"), "PlumBackground.jsx must respect prefers-reduced-motion");
+    assert.ok(plumSrc.includes("cancelAnimationFrame"), "PlumBackground.jsx must cancel animation frames on cleanup");
+    assert.ok(plumSrc.includes("pointer-events-none"), "PlumBackground.jsx must use pointer-events-none");
+    assert.ok(plumSrc.includes('aria-hidden="true"'), "PlumBackground.jsx must be aria-hidden");
+
+    const layerSrc = fs.readFileSync(path.join(effectsDir, "SwarmLayer.jsx"), "utf8");
+    assert.ok(layerSrc.includes('"use client"'), "SwarmLayer.jsx must be a Client Component");
+    assert.ok(layerSrc.includes("(pointer: fine)"), "SwarmLayer.jsx must check (pointer: fine)");
+    assert.ok(layerSrc.includes("prefers-reduced-motion"), "SwarmLayer.jsx must respect prefers-reduced-motion");
+    assert.ok(layerSrc.includes('pointerEvents: "none"'), 'SwarmLayer.jsx must set pointerEvents: "none"');
+    assert.ok(layerSrc.includes("<SwarmCursor"), "SwarmLayer.jsx must render <SwarmCursor />");
+
+    const swarmSrc = fs.readFileSync(path.join(effectsDir, "SwarmCursor.jsx"), "utf8");
+    assert.ok(swarmSrc.includes("import './SwarmCursor.css'"), "SwarmCursor.jsx must import ./SwarmCursor.css");
+    assert.ok(swarmSrc.includes("cancelAnimationFrame"), "SwarmCursor.jsx must cancel animation frames on cleanup");
+    assert.ok(swarmSrc.includes('aria-hidden="true"'), "SwarmCursor.jsx must be aria-hidden");
+
+    const swarmCss = fs.readFileSync(path.join(effectsDir, "SwarmCursor.css"), "utf8");
+    assert.ok(swarmCss.includes("pointer-events: none"), "SwarmCursor.css must set pointer-events: none");
+  });
+
+  it("defines --plum theme variable for both light and dark modes in app/globals.css", () => {
+    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+    const matches = css.match(/--plum\s*:/g) || [];
+    assert.ok(matches.length >= 2, `Expected at least 2 --plum definitions in globals.css, found ${matches.length}`);
+  });
+});
+
+describe("codebase structure", () => {
+  it("groups app/components/ into effects, layout, sections, and ui with no loose root files", () => {
+    const entries = fs
+      .readdirSync(componentsDir, { withFileTypes: true })
+      .filter((entry) => entry.name !== ".DS_Store");
+
+    for (const entry of entries) {
+      assert.ok(entry.isDirectory(), `Unexpected loose file in app/components/: ${entry.name}`);
+    }
+
+    const dirs = entries.map((entry) => entry.name).sort();
+    assert.deepEqual(dirs, ["effects", "layout", "sections", "ui"]);
+  });
+
+  it("has no legacy assets/ directory at the repo root", () => {
+    assert.ok(!fs.existsSync(path.join(rootDir, "assets")), "Legacy assets/ directory should not exist");
+  });
+
+  it("references every static asset in public/ from app/", () => {
+    const publicFiles = walkFiles(publicDir, (p) => path.basename(p) !== ".DS_Store");
+    const appSources = walkFiles(path.join(rootDir, "app"), (p) => /\.(js|jsx|ts|tsx|mjs|css)$/.test(p))
+      .map((file) => fs.readFileSync(file, "utf8"))
+      .join("\n");
+
+    for (const file of publicFiles) {
+      const webPath = `/${path.relative(publicDir, file).split(path.sep).join("/")}`;
+      assert.ok(appSources.includes(webPath), `Unreferenced public asset: ${webPath}`);
+    }
   });
 });

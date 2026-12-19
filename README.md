@@ -1,6 +1,6 @@
 # Chao Sunly — Portfolio
 
-Personal portfolio built with Next.js, Tailwind CSS, and Motion.
+Personal portfolio built with Next.js and Tailwind CSS.
 
 ## Setup
 

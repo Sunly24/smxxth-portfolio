@@ -1,6 +1,8 @@
 import { DM_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import PlumBackground from "./components/effects/PlumBackground";
+import SwarmLayer from "./components/effects/SwarmLayer";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -38,7 +40,9 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="page-grain antialiased overflow-x-hidden">
+        <PlumBackground />
         {children}
+        <SwarmLayer />
         <SpeedInsights />
       </body>
     </html>
