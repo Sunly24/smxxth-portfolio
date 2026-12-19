@@ -9,11 +9,11 @@ export const profile = {
   socials: [
     {
       label: "GitHub",
-      href: "https://github.com/Sunly24?tab=repositories",
+      href: "https://github.com/Sunly24",
     },
     {
       label: "Instagram",
-      href: "https://www.instagram.com/smxxthly",
+      href: "https://www.instagram.com/smxxth_ly",
     },
     {
       label: "LinkedIn",
@@ -183,7 +183,7 @@ export const projects = [
     description:
       "Web app for searching movies with a clean catalog-style browsing experience.",
     tech: ["React", "TypeScript", "API"],
-    link: "https://github.com/Sunly24/movieland",
+    link: "https://github.com/Sunly24/Basic_Movie_App",
     image: "/work-2.png",
     tag: "WEB",
     label: "MOVIELAND",

@@ -13,7 +13,9 @@ export default function Contact() {
 
     const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
     if (!accessKey) {
-      setResult("Missing form key. Add NEXT_PUBLIC_WEB3FORMS_KEY to .env.local");
+      setResult(
+        "Missing form key. Add NEXT_PUBLIC_WEB3FORMS_KEY to .env.local",
+      );
       return;
     }
 
@@ -31,7 +33,9 @@ export default function Contact() {
       setResult("Message sent — thanks for reaching out.");
       event.target.reset();
     } else {
-      setResult(data.message || "Something went wrong. Please try email instead.");
+      setResult(
+        data.message || "Something went wrong. Please try email instead.",
+      );
     }
   };
 
@@ -113,14 +117,17 @@ export default function Contact() {
         </div>
 
         {result ? (
-          <p className="text-center text-sm text-[var(--fg-muted)]" aria-live="polite">
+          <p
+            className="text-center text-sm text-[var(--fg-muted)]"
+            aria-live="polite"
+          >
             {result}
           </p>
         ) : null}
       </form>
 
       <footer className="mt-16 border-t border-[var(--border)] pt-6 text-sm text-[var(--fg-faint)]">
-        <p>© {new Date().getFullYear()} Chao Sunly</p>
+        <p>© {new Date().getFullYear()} Sunly Chao</p>
       </footer>
     </section>
   );
