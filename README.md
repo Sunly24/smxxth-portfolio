@@ -6,13 +6,13 @@ Personal portfolio built with Next.js and Tailwind CSS.
 
 ```bash
 cp .env.local.example .env.local
-npm install
-npm run dev
+bun install
+bun dev
 ```
 
 ## Verify
 
 ```bash
-npm run check
-npm run build
+bun run check
+bun run build
 ```

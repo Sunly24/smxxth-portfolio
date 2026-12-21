@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { portraits, profile } from "@/app/data/content";
+import HeroTypewriter from "@/app/components/ui/HeroTypewriter";
 import PortraitRotator from "@/app/components/ui/PortraitRotator";
 
 export default function Hero() {
@@ -9,15 +10,11 @@ export default function Hero() {
       className="scroll-mt-24 grid items-center gap-12 py-16 sm:py-24 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-16 lg:py-28"
     >
       <div>
-        <p className="font-[family-name:var(--font-mono)] text-sm text-[var(--fg-muted)]">
-          Hi, I&apos;m
-        </p>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight text-[var(--fg)] sm:text-6xl">
-          {profile.name}.
-        </h1>
-        <h2 className="mt-3 max-w-2xl text-2xl font-semibold tracking-tight text-[var(--fg-muted)] sm:text-4xl">
-          {profile.role} based in {profile.location}.
-        </h2>
+        <HeroTypewriter
+          greeting="Hi, I'm"
+          name={`${profile.name}.`}
+          headline={`${profile.role} based in ${profile.location}.`}
+        />
         <p className="mt-6 max-w-xl text-[var(--fg-muted)] leading-relaxed">
           {profile.blurb}
         </p>

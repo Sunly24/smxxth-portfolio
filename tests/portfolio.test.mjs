@@ -317,6 +317,14 @@ describe("codebase structure", () => {
     assert.ok(!fs.existsSync(path.join(rootDir, "assets")), "Legacy assets/ directory should not exist");
   });
 
+  it("uses bun.lock without a stray package-lock.json", () => {
+    assert.ok(fs.existsSync(path.join(rootDir, "bun.lock")), "Expected bun.lock at repo root");
+    assert.ok(
+      !fs.existsSync(path.join(rootDir, "package-lock.json")),
+      "package-lock.json should not coexist with bun.lock",
+    );
+  });
+
   it("references every static asset in public/ from app/", () => {
     const publicFiles = walkFiles(publicDir, (p) => path.basename(p) !== ".DS_Store");
     const appSources = walkFiles(path.join(rootDir, "app"), (p) => /\.(js|jsx|ts|tsx|mjs|css)$/.test(p))
@@ -327,5 +335,28 @@ describe("codebase structure", () => {
       const webPath = `/${path.relative(publicDir, file).split(path.sep).join("/")}`;
       assert.ok(appSources.includes(webPath), `Unreferenced public asset: ${webPath}`);
     }
+  });
+});
+
+describe("hero typewriter", () => {
+  it("animates only greeting, name, and headline in Hero.jsx while keeping blurb static", () => {
+    const heroSrc = fs.readFileSync(path.join(componentsDir, "sections", "Hero.jsx"), "utf8");
+    assert.ok(heroSrc.includes("<HeroTypewriter"), "Hero.jsx must render <HeroTypewriter />");
+    assert.ok(heroSrc.includes('greeting="Hi, I\'m"'), "Hero.jsx must pass greeting to HeroTypewriter");
+    assert.ok(heroSrc.includes("name={`${profile.name}.`}"), "Hero.jsx must pass name to HeroTypewriter");
+    assert.ok(
+      heroSrc.includes("headline={`${profile.role} based in ${profile.location}.`}"),
+      "Hero.jsx must pass headline to HeroTypewriter",
+    );
+    assert.ok(heroSrc.includes("{profile.blurb}"), "Hero.jsx must keep profile.blurb rendered outside HeroTypewriter");
+  });
+
+  it("guards HeroTypewriter for reduced motion, cleanup, and accessible screen-reader text", () => {
+    const src = fs.readFileSync(path.join(componentsDir, "ui", "HeroTypewriter.jsx"), "utf8");
+    assert.ok(src.includes('"use client"'), "HeroTypewriter.jsx must be a Client Component");
+    assert.ok(src.includes("prefers-reduced-motion"), "HeroTypewriter.jsx must respect prefers-reduced-motion");
+    assert.ok(src.includes("clearTimeout"), "HeroTypewriter.jsx must clear timeouts on cleanup");
+    assert.ok(src.includes("sr-only"), "HeroTypewriter.jsx must expose full text via sr-only");
+    assert.ok(src.includes('aria-hidden="true"'), "HeroTypewriter.jsx must hide animated char spans from screen readers");
   });
 });
