@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Launch, doctor, and stop an isolated portfolio dev server for verification.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+PORT="${VERIFY_PORT:-4173}"
+STATE_DIR="${VERIFY_STATE_DIR:-/tmp/verify-portfolio}"
+PID_FILE="$STATE_DIR/server.pid"
+LOG_FILE="$STATE_DIR/server.log"
+URL="http://127.0.0.1:${PORT}"
+
+mkdir -p "$STATE_DIR"
+
+listener_pid() {
+  lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true
+}
+
+cmd="${1:-}"
+
+case "$cmd" in
+  launch)
+    if [[ -n "$(listener_pid)" ]]; then
+      echo "Port $PORT is already in use. Refusing to drive a shared instance." >&2
+      exit 1
+    fi
+    if [[ ! -d "$ROOT/node_modules" ]]; then
+      echo "node_modules is missing. Run bun install in $ROOT." >&2
+      exit 1
+    fi
+    # Daemonize so the server survives the shell that launched it. macOS has no setsid.
+    ROOT="$ROOT" PORT="$PORT" LOG_FILE="$LOG_FILE" PID_FILE="$PID_FILE" python3 - <<'PY'
+import os, subprocess
+root = os.environ["ROOT"]
+port = os.environ["PORT"]
+log_file = os.environ["LOG_FILE"]
+pid_file = os.environ["PID_FILE"]
+if os.fork() > 0:
+    raise SystemExit(0)
+os.setsid()
+if os.fork() > 0:
+    raise SystemExit(0)
+os.chdir(root)
+log = open(log_file, "ab", buffering=0)
+devnull = open(os.devnull, "rb")
+proc = subprocess.Popen(
+    ["bun", "run", "dev", "--", "--port", port],
+    stdin=devnull,
+    stdout=log,
+    stderr=subprocess.STDOUT,
+    start_new_session=True,
+)
+open(pid_file, "w").write(str(proc.pid))
+PY
+    for _ in $(seq 1 60); do
+      if curl -sf "$URL/" >/dev/null 2>&1; then
+        echo "ready $URL"
+        exit 0
+      fi
+      sleep 0.5
+    done
+    echo "Server did not become ready. Log: $LOG_FILE" >&2
+    exit 1
+    ;;
+  doctor)
+    pid="$(listener_pid)"
+    if [[ -z "$pid" ]]; then
+      echo "No listener on $PORT" >&2
+      exit 1
+    fi
+    if [[ ! -f "$PID_FILE" ]]; then
+      echo "No verification pid file. This listener was not started by control-portfolio." >&2
+      exit 1
+    fi
+    started="$(cat "$PID_FILE")"
+    if ! kill -0 "$started" 2>/dev/null; then
+      echo "Recorded pid $started is not running." >&2
+      exit 1
+    fi
+    body="$(curl -sf "$URL/")"
+    if ! grep -q "View work" <<<"$body"; then
+      echo "Home page did not include View work." >&2
+      exit 1
+    fi
+    echo "ok $URL pid=$pid"
+    ;;
+  url)
+    echo "$URL"
+    ;;
+  stop)
+    if [[ ! -f "$PID_FILE" ]]; then
+      echo "Nothing to stop."
+      exit 0
+    fi
+    started="$(cat "$PID_FILE")"
+    if kill -0 "$started" 2>/dev/null; then
+      kill "$started" 2>/dev/null || true
+      # Next may leave the listener as a child. Stop only the listener on our port
+      # if it is still the process we started or its child.
+      sleep 0.4
+      child="$(listener_pid)"
+      if [[ -n "$child" ]]; then
+        kill "$child" 2>/dev/null || true
+      fi
+    fi
+    rm -f "$PID_FILE"
+    echo "stopped"
+    ;;
+  *)
+    echo "Usage: control-portfolio launch|doctor|url|stop" >&2
+    exit 2
+    ;;
+esac
