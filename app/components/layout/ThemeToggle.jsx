@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
+
+const THEME_EVENT = "themechange";
 
 function getPreferredTheme() {
   if (typeof window === "undefined") return "light";
@@ -12,20 +14,35 @@ function getPreferredTheme() {
     : "light";
 }
 
-export default function ThemeToggle({ className = "" }) {
-  const [theme, setTheme] = useState("light");
-  const [mounted, setMounted] = useState(false);
+function subscribeTheme(onStoreChange) {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(THEME_EVENT, onStoreChange);
+  media.addEventListener("change", onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(THEME_EVENT, onStoreChange);
+    media.removeEventListener("change", onStoreChange);
+  };
+}
 
-  useEffect(() => {
-    setTheme(getPreferredTheme());
-    setMounted(true);
-  }, []);
+function subscribeMounted() {
+  return () => {};
+}
+
+export default function ThemeToggle({ className = "" }) {
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getPreferredTheme,
+    () => "light",
+  );
+  const mounted = useSyncExternalStore(subscribeMounted, () => true, () => false);
 
   const toggle = () => {
     const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
     document.documentElement.classList.toggle("dark", next === "dark");
     localStorage.setItem("theme", next);
+    window.dispatchEvent(new Event(THEME_EVENT));
   };
 
   if (!mounted) {

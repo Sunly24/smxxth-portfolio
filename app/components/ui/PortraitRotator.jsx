@@ -87,7 +87,7 @@ export default function PortraitRotator({ photos }) {
               src={photo.src}
               alt={photo.alt}
               fill
-              priority={index === 0}
+              preload={index === 0}
               sizes="(min-width: 1024px) 280px, 250px"
               className="object-cover"
               style={{ objectPosition: photo.position || "center" }}

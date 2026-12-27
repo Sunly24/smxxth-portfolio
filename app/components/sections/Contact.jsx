@@ -4,38 +4,54 @@ import { useState } from "react";
 import { Mail, Send } from "lucide-react";
 import { profile } from "@/app/data/content";
 
+const VISITOR_FALLBACK_ERROR = `Something went wrong. Please email ${profile.email}.`;
+
 export default function Contact() {
   const [result, setResult] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const onSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
+
+    const form = event.currentTarget;
+    setSubmitting(true);
     setResult("Sending…");
 
-    const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
-    if (!accessKey) {
-      setResult(
-        "Missing form key. Add NEXT_PUBLIC_WEB3FORMS_KEY to .env.local",
-      );
-      return;
-    }
+    try {
+      const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+      if (!accessKey) {
+        setResult(
+          `The form is unavailable right now. Please email ${profile.email}.`,
+        );
+        return;
+      }
 
-    const formData = new FormData(event.target);
-    formData.append("access_key", accessKey);
+      const formData = new FormData(form);
+      formData.append("access_key", accessKey);
 
-    const response = await fetch("https://api.web3forms.com/submit", {
-      method: "POST",
-      body: formData,
-    });
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: formData,
+      });
 
-    const data = await response.json();
+      let data = {};
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
+      }
 
-    if (data.success) {
-      setResult("Message sent — thanks for reaching out.");
-      event.target.reset();
-    } else {
-      setResult(
-        data.message || "Something went wrong. Please try email instead.",
-      );
+      if (response.ok && data.success) {
+        setResult("Message sent — thanks for reaching out.");
+        form.reset();
+      } else {
+        setResult(data.message || VISITOR_FALLBACK_ERROR);
+      }
+    } catch {
+      setResult(VISITOR_FALLBACK_ERROR);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -108,10 +124,11 @@ export default function Contact() {
         <div className="flex justify-center">
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition hover:opacity-80"
+            disabled={submitting}
+            className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
             style={{ backgroundColor: "var(--btn-bg)", color: "var(--btn-fg)" }}
           >
-            Send message
+            {submitting ? "Sending…" : "Send message"}
             <Send className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>

@@ -131,8 +131,6 @@ export default function UpClose() {
   // Only the centered slide is in the tab order. Duplicate copies and the
   // offscreen slides stay out, so Tab cannot scroll the track away from indexRef.
   const [activeIndex, setActiveIndex] = useState(projects.length);
-  const setActiveIndexRef = useRef(setActiveIndex);
-  setActiveIndexRef.current = setActiveIndex;
 
   const loopedProjects = Array.from({ length: LOOP_COPIES }, () => projects).flat();
 
@@ -205,7 +203,7 @@ export default function UpClose() {
     const markSettled = () => {
       el.dataset.activeTitle = projectTitleAt(indexRef.current);
       el.dataset.animating = animating ? "true" : "false";
-      setActiveIndexRef.current(indexRef.current);
+      setActiveIndex(indexRef.current);
     };
 
     const focusSettledSlide = () => {
