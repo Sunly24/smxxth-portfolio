@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
 const THEME_EVENT = "themechange";
@@ -12,6 +12,10 @@ function getPreferredTheme() {
   return window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
+}
+
+function applyThemeClass(theme) {
+  document.documentElement.classList.toggle("dark", theme === "dark");
 }
 
 function subscribeTheme(onStoreChange) {
@@ -38,9 +42,14 @@ export default function ThemeToggle({ className = "" }) {
   );
   const mounted = useSyncExternalStore(subscribeMounted, () => true, () => false);
 
+  useEffect(() => {
+    if (!mounted) return;
+    applyThemeClass(theme);
+  }, [mounted, theme]);
+
   const toggle = () => {
     const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.classList.toggle("dark", next === "dark");
+    applyThemeClass(next);
     localStorage.setItem("theme", next);
     window.dispatchEvent(new Event(THEME_EVENT));
   };
