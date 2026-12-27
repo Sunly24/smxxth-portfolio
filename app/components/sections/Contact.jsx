@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mail, Send } from "lucide-react";
 import { profile } from "@/app/data/content";
 
@@ -10,6 +10,12 @@ export default function Contact() {
   const [result, setResult] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
+  const statusRef = useRef(null);
+
+  useEffect(() => {
+    if (submitting || !result || result === "Sending…") return;
+    statusRef.current?.focus();
+  }, [submitting, result]);
 
   const onSubmit = async (event) => {
     event.preventDefault();
@@ -139,7 +145,9 @@ export default function Contact() {
 
           {result ? (
             <p
-              className="text-center text-sm text-[var(--fg-muted)]"
+              ref={statusRef}
+              tabIndex={-1}
+              className="text-center text-sm text-[var(--fg-muted)] outline-none"
               aria-live="polite"
             >
               {result}

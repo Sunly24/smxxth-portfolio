@@ -223,6 +223,10 @@ describe("contact form", () => {
       /<fieldset[^>]*disabled=\{submitting\}/.test(contactSrc),
       "Contact.jsx must disable form inputs while submitting",
     );
+    assert.ok(
+      contactSrc.includes("statusRef") && contactSrc.includes("tabIndex={-1}"),
+      "Contact.jsx must restore keyboard focus to the status message after submit",
+    );
   });
 });
 
