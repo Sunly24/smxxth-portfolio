@@ -227,6 +227,19 @@ describe("contact form", () => {
       contactSrc.includes("statusRef") && contactSrc.includes("tabIndex={-1}"),
       "Contact.jsx must restore keyboard focus to the status message after submit",
     );
+    assert.ok(
+      contactSrc.includes("focus-visible:outline"),
+      "Contact.jsx status message must keep a visible keyboard focus indicator",
+    );
+    assert.equal(
+      /tabIndex=\{-1\}[\s\S]*outline-none/.test(contactSrc),
+      false,
+      "Contact.jsx status message must not hide the keyboard focus indicator",
+    );
+    assert.ok(
+      contactSrc.includes("focusLost") && contactSrc.includes("focusInForm"),
+      "Contact.jsx must not steal focus if the visitor moved outside the form",
+    );
   });
 });
 

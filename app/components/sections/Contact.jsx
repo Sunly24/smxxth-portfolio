@@ -11,10 +11,17 @@ export default function Contact() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const statusRef = useRef(null);
+  const formRef = useRef(null);
 
   useEffect(() => {
     if (submitting || !result || result === "Sending…") return;
-    statusRef.current?.focus();
+    const active = document.activeElement;
+    const focusLost =
+      !active || active === document.body || active === document.documentElement;
+    const focusInForm = formRef.current?.contains(active);
+    if (focusLost || focusInForm) {
+      statusRef.current?.focus();
+    }
   }, [submitting, result]);
 
   const onSubmit = async (event) => {
@@ -81,7 +88,7 @@ export default function Contact() {
         {profile.email}
       </a>
 
-      <form onSubmit={onSubmit} className="mx-auto mt-10 max-w-xl">
+      <form ref={formRef} onSubmit={onSubmit} className="mx-auto mt-10 max-w-xl">
         <fieldset disabled={submitting} className="m-0 min-w-0 space-y-4 border-0 p-0">
           <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
             <div>
@@ -147,7 +154,7 @@ export default function Contact() {
             <p
               ref={statusRef}
               tabIndex={-1}
-              className="text-center text-sm text-[var(--fg-muted)] outline-none"
+              className="text-center text-sm text-[var(--fg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
               aria-live="polite"
             >
               {result}
