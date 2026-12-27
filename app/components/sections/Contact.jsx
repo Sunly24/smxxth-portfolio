@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Mail, Send } from "lucide-react";
 import { profile } from "@/app/data/content";
 
@@ -9,12 +9,14 @@ const VISITOR_FALLBACK_ERROR = `Something went wrong. Please email ${profile.ema
 export default function Contact() {
   const [result, setResult] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const onSubmit = async (event) => {
     event.preventDefault();
-    if (submitting) return;
+    if (submittingRef.current) return;
 
     const form = event.currentTarget;
+    submittingRef.current = true;
     setSubmitting(true);
     setResult("Sending…");
 
@@ -51,6 +53,7 @@ export default function Contact() {
     } catch {
       setResult(VISITOR_FALLBACK_ERROR);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -72,75 +75,77 @@ export default function Contact() {
         {profile.email}
       </a>
 
-      <form onSubmit={onSubmit} className="mx-auto mt-10 max-w-xl space-y-4">
-        <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
+      <form onSubmit={onSubmit} className="mx-auto mt-10 max-w-xl">
+        <fieldset disabled={submitting} className="m-0 min-w-0 space-y-4 border-0 p-0">
+          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
+            <div>
+              <label
+                htmlFor="name"
+                className="mb-1.5 block text-sm font-medium text-[var(--fg)]"
+              >
+                Name
+              </label>
+              <input
+                id="name"
+                name="name"
+                required
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--fg)]"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="email"
+                className="mb-1.5 block text-sm font-medium text-[var(--fg)]"
+              >
+                Email
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--fg)]"
+              />
+            </div>
+          </div>
+
           <div>
             <label
-              htmlFor="name"
+              htmlFor="message"
               className="mb-1.5 block text-sm font-medium text-[var(--fg)]"
             >
-              Name
+              Message
             </label>
-            <input
-              id="name"
-              name="name"
+            <textarea
+              id="message"
+              name="message"
               required
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--fg)]"
+              rows={5}
+              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--fg)]"
             />
           </div>
-          <div>
-            <label
-              htmlFor="email"
-              className="mb-1.5 block text-sm font-medium text-[var(--fg)]"
+
+          <div className="flex justify-center">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
+              style={{ backgroundColor: "var(--btn-bg)", color: "var(--btn-fg)" }}
             >
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--fg)]"
-            />
+              {submitting ? "Sending…" : "Send message"}
+              <Send className="h-4 w-4" strokeWidth={1.75} />
+            </button>
           </div>
-        </div>
 
-        <div>
-          <label
-            htmlFor="message"
-            className="mb-1.5 block text-sm font-medium text-[var(--fg)]"
-          >
-            Message
-          </label>
-          <textarea
-            id="message"
-            name="message"
-            required
-            rows={5}
-            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--fg)]"
-          />
-        </div>
-
-        <div className="flex justify-center">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ backgroundColor: "var(--btn-bg)", color: "var(--btn-fg)" }}
-          >
-            {submitting ? "Sending…" : "Send message"}
-            <Send className="h-4 w-4" strokeWidth={1.75} />
-          </button>
-        </div>
-
-        {result ? (
-          <p
-            className="text-center text-sm text-[var(--fg-muted)]"
-            aria-live="polite"
-          >
-            {result}
-          </p>
-        ) : null}
+          {result ? (
+            <p
+              className="text-center text-sm text-[var(--fg-muted)]"
+              aria-live="polite"
+            >
+              {result}
+            </p>
+          ) : null}
+        </fieldset>
       </form>
 
       <footer className="mt-16 border-t border-[var(--border)] pt-6 text-sm text-[var(--fg-faint)]">

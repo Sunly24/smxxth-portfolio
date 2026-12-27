@@ -214,6 +214,31 @@ describe("contact form", () => {
       contactSrc.includes("sonlychao169@gmail.com") || contactSrc.includes("profile.email"),
       "Contact.jsx missing-key fallback must point visitors to the profile email",
     );
+    assert.ok(contactSrc.includes("useRef"), "Contact.jsx must keep a ref in-flight guard");
+    assert.ok(
+      contactSrc.includes("submittingRef"),
+      "Contact.jsx must guard synchronous resubmits with submittingRef",
+    );
+    assert.ok(
+      /<fieldset[^>]*disabled=\{submitting\}/.test(contactSrc),
+      "Contact.jsx must disable form inputs while submitting",
+    );
+  });
+});
+
+describe("theme toggle sync", () => {
+  it("applies the root dark class from storage, system preference, and toggle updates", () => {
+    const themeSrc = fs.readFileSync(path.join(componentsDir, "layout", "ThemeToggle.jsx"), "utf8");
+    assert.ok(
+      themeSrc.includes('classList.toggle("dark", theme === "dark")'),
+      "ThemeToggle.jsx must toggle the root dark class from the resolved theme",
+    );
+    assert.ok(themeSrc.includes('addEventListener("storage"'), "ThemeToggle.jsx must listen for cross-tab storage events");
+    assert.ok(
+      themeSrc.includes("prefers-color-scheme"),
+      "ThemeToggle.jsx must listen for prefers-color-scheme changes",
+    );
+    assert.ok(themeSrc.includes("useEffect"), "ThemeToggle.jsx must sync the root class when the resolved theme changes");
   });
 });
 
@@ -369,6 +394,11 @@ describe("codebase structure", () => {
       !fs.existsSync(path.join(rootDir, "package-lock.json")),
       "package-lock.json should not coexist with bun.lock",
     );
+  });
+
+  it("pins eslint to an exact version in package.json", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
+    assert.match(pkg.devDependencies.eslint, /^\d+\.\d+\.\d+$/);
   });
 
   it("references every static asset in public/ from app/", () => {
