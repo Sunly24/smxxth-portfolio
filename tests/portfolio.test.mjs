@@ -60,10 +60,9 @@ function walkFiles(dir, predicate) {
 }
 
 describe("public assets", () => {
-  it("resolves resume, portraits, project images, and logo to non-empty files in public/", () => {
+  it("resolves resume, portraits, and project images to non-empty files in public/", () => {
     const assetPaths = [
       profile.resume,
-      "/logo.png",
       ...portraits.map((p) => p.src),
       ...projects.map((p) => p.image),
     ];
@@ -272,6 +271,13 @@ describe("projects and experience schema", () => {
         isValidHttpsUrl(project.link),
         `Invalid https link for project "${project.title}": ${project.link}`,
       );
+      if (project.title === "JONGBAN-STORE") {
+        assert.equal(
+          project.link,
+          "https://gitlab.com/sonlychao169/phone_shop",
+          "JONGBAN-STORE must link to the GitLab phone_shop repository",
+        );
+      }
       assert.ok(isNonEmptyString(project.description), `Missing description for "${project.title}"`);
       assert.ok(isNonEmptyString(project.tag), `Missing tag for "${project.title}"`);
       assert.ok(isNonEmptyString(project.label), `Missing label for "${project.title}"`);
@@ -428,6 +434,53 @@ describe("codebase structure", () => {
       const webPath = `/${path.relative(publicDir, file).split(path.sep).join("/")}`;
       assert.ok(appSources.includes(webPath), `Unreferenced public asset: ${webPath}`);
     }
+  });
+});
+
+describe("navbar, portrait, and gallery UI", () => {
+  it("renders a currentColor SUNLY wordmark instead of the navy logo image", () => {
+    const navbarSrc = fs.readFileSync(path.join(componentsDir, "layout", "Navbar.jsx"), "utf8");
+    assert.ok(navbarSrc.includes("SUNLY"), "Navbar.jsx must render the SUNLY wordmark");
+    assert.ok(navbarSrc.includes("currentColor"), "Navbar wordmark must use currentColor for theme contrast");
+    assert.ok(navbarSrc.includes("#ef2b2b"), "Navbar wordmark must keep the red dot");
+    assert.ok(!navbarSrc.includes("/logo.png"), "Navbar.jsx must not use the navy logo.png asset");
+  });
+
+  it("exposes a mobile section menu with aria-expanded and aria-controls", () => {
+    const navbarSrc = fs.readFileSync(path.join(componentsDir, "layout", "Navbar.jsx"), "utf8");
+    assert.ok(navbarSrc.includes("aria-expanded={menuOpen}"), "Navbar.jsx must set aria-expanded on the mobile menu button");
+    assert.ok(navbarSrc.includes("aria-controls={menuId}"), "Navbar.jsx must set aria-controls on the mobile menu button");
+    assert.ok(navbarSrc.includes("Open menu"), "Navbar.jsx must label the closed mobile menu button");
+    assert.ok(navbarSrc.includes('event.key === "Escape"'), "Navbar.jsx must close the mobile menu on Escape");
+    assert.ok(navbarSrc.includes("md:hidden"), "Navbar.jsx must keep the mobile menu control below the md breakpoint");
+  });
+
+  it("wraps unlayered anchor color in @layer base and highlights the active section", () => {
+    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+    assert.match(
+      css,
+      /@layer\s+base\s*\{[\s\S]*a\s*\{[\s\S]*color:\s*inherit;/,
+      "globals.css must wrap a { color: inherit } in @layer base",
+    );
+    const navbarSrc = fs.readFileSync(path.join(componentsDir, "layout", "Navbar.jsx"), "utf8");
+    assert.ok(navbarSrc.includes("underline"), "Navbar.jsx must highlight the active section link");
+    assert.ok(navbarSrc.includes('aria-current={isActive ? "true" : undefined}'), "Navbar.jsx must mark the active section link");
+    assert.ok(navbarSrc.includes("text-[var(--fg-muted)]"), "Navbar.jsx inactive links must use the muted foreground for contrast");
+    assert.ok(navbarSrc.includes("scrollHeight"), "Navbar.jsx must activate the last section at the bottom of the page");
+    assert.ok(navbarSrc.includes("overflow-y-auto"), "Navbar.jsx mobile menu must scroll on short screens");
+  });
+
+  it("keeps the hero portrait animation clipped inside its frame", () => {
+    const src = fs.readFileSync(path.join(componentsDir, "ui", "PortraitRotator.jsx"), "utf8");
+    assert.ok(src.includes("overflow-hidden"), "PortraitRotator.jsx must clip the portrait animation");
+    assert.ok(!src.includes('y: "-46%"'), "PortraitRotator.jsx must not lift the photo outside its frame");
+    assert.ok(!src.includes("pb-4"), "PortraitRotator.jsx must keep the photo frame flush with the portrait");
+  });
+
+  it("uses a bottom-up scrim so Up Close gallery text stays readable", () => {
+    const src = fs.readFileSync(path.join(componentsDir, "sections", "UpClose.jsx"), "utf8");
+    assert.ok(src.includes("bg-black/90"), "UpClose.jsx must place gallery text on a dark metadata panel");
+    assert.ok(src.includes("bg-gradient-to-t"), "UpClose.jsx must use a bottom-up scrim");
   });
 });
 

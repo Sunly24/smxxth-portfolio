@@ -63,13 +63,15 @@ export default function PortraitRotator({ photos }) {
   }, [count]);
 
   return (
-    <div className="relative aspect-[3/4]">
+    <div className="relative aspect-[3/4] overflow-hidden">
       {photos.map((photo, index) => {
         const depth = (index - front + count) % count;
         let pose = stackTransform(phase === "down" && depth > 0 ? depth - 1 : depth);
 
+        let opacity = 1;
         if (phase === "up" && depth === 0) {
-          pose = { y: "-46%", scale: 0.97, rotate: -3, z: 30 };
+          pose = { y: "0%", scale: 0.96, rotate: -1.5, z: 30 };
+          opacity = 0;
         } else if (phase === "down" && depth === 0) {
           pose = { ...stackTransform(2), z: 1 };
         }
@@ -77,9 +79,10 @@ export default function PortraitRotator({ photos }) {
         return (
           <div
             key={photo.src}
-            className="absolute inset-0 overflow-hidden bg-[var(--accent-soft)] shadow-[0_10px_24px_rgba(0,0,0,0.16)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute inset-0 overflow-hidden bg-[var(--accent-soft)] shadow-[0_10px_24px_rgba(0,0,0,0.16)] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               zIndex: pose.z,
+              opacity,
               transform: `translateY(${pose.y}) scale(${pose.scale}) rotate(${pose.rotate}deg)`,
             }}
           >
