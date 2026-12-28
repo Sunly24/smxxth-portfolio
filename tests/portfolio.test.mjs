@@ -465,12 +465,16 @@ describe("navbar, portrait, and gallery UI", () => {
     const navbarSrc = fs.readFileSync(path.join(componentsDir, "layout", "Navbar.jsx"), "utf8");
     assert.ok(navbarSrc.includes("underline"), "Navbar.jsx must highlight the active section link");
     assert.ok(navbarSrc.includes('aria-current={isActive ? "true" : undefined}'), "Navbar.jsx must mark the active section link");
+    assert.ok(navbarSrc.includes("text-[var(--fg-muted)]"), "Navbar.jsx inactive links must use the muted foreground for contrast");
+    assert.ok(navbarSrc.includes("scrollHeight"), "Navbar.jsx must activate the last section at the bottom of the page");
+    assert.ok(navbarSrc.includes("overflow-y-auto"), "Navbar.jsx mobile menu must scroll on short screens");
   });
 
   it("keeps the hero portrait animation clipped inside its frame", () => {
     const src = fs.readFileSync(path.join(componentsDir, "ui", "PortraitRotator.jsx"), "utf8");
     assert.ok(src.includes("overflow-hidden"), "PortraitRotator.jsx must clip the portrait animation");
     assert.ok(!src.includes('y: "-46%"'), "PortraitRotator.jsx must not lift the photo outside its frame");
+    assert.ok(!src.includes("pb-4"), "PortraitRotator.jsx must keep the photo frame flush with the portrait");
   });
 
   it("uses a bottom-up scrim so Up Close gallery text stays readable", () => {

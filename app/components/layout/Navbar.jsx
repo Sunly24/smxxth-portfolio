@@ -42,7 +42,7 @@ function SectionLink({ link, active, onNavigate, className = "" }) {
       className={`text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
         isActive
           ? "text-[var(--fg)] underline decoration-2 underline-offset-[10px]"
-          : "text-[var(--fg-faint)] hover:text-[var(--fg)]"
+          : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
       } ${className}`}
     >
       {link.label}
@@ -73,6 +73,11 @@ export default function Navbar() {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top <= marker) current = id;
       }
+
+      const scrolledToBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (scrolledToBottom) current = sectionIds[sectionIds.length - 1];
+
       setActive(current);
     };
 
@@ -173,7 +178,7 @@ export default function Navbar() {
         id={menuId}
         aria-label="Page sections"
         hidden={!menuOpen}
-        className="border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
+        className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
       >
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {navLinks.map((link) => (
