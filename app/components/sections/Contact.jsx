@@ -162,10 +162,6 @@ export default function Contact() {
           ) : null}
         </fieldset>
       </form>
-
-      <footer className="mt-16 border-t border-[var(--border)] pt-6 text-sm text-[var(--fg-faint)]">
-        <p>© {new Date().getFullYear()} Sunly Chao</p>
-      </footer>
     </section>
   );
 }

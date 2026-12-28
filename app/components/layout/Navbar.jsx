@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { navLinks, profile } from "@/app/data/content";
 import { socialIcons } from "@/app/components/ui/SocialIcons";
@@ -55,6 +55,9 @@ export default function Navbar() {
   const [active, setActive] = useState("about");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
+  const menuButtonRef = useRef(null);
+  const menuRef = useRef(null);
+  const restoreMenuFocusRef = useRef(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -94,11 +97,20 @@ export default function Navbar() {
     if (!menuOpen) return undefined;
 
     const onKeyDown = (event) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key !== "Escape") return;
+      const focusInsideMenu = menuRef.current?.contains(document.activeElement);
+      restoreMenuFocusRef.current = Boolean(focusInsideMenu);
+      setMenuOpen(false);
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (menuOpen || !restoreMenuFocusRef.current) return;
+    restoreMenuFocusRef.current = false;
+    menuButtonRef.current?.focus();
   }, [menuOpen]);
 
   useEffect(() => {
@@ -149,7 +161,7 @@ export default function Navbar() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.label}
-                  className="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                  className="inline-flex h-11 w-11 items-center justify-center text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)] md:h-8 md:w-8"
                 >
                   <Icon className="h-5 w-5" />
                 </a>
@@ -158,6 +170,7 @@ export default function Navbar() {
           </div>
           <ThemeToggle />
           <button
+            ref={menuButtonRef}
             type="button"
             className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--fg)] transition-colors hover:bg-[var(--accent-soft)] md:hidden"
             aria-expanded={menuOpen}
@@ -175,6 +188,7 @@ export default function Navbar() {
       </div>
 
       <nav
+        ref={menuRef}
         id={menuId}
         aria-label="Page sections"
         hidden={!menuOpen}
@@ -203,7 +217,8 @@ export default function Navbar() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={social.label}
-                className="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                onClick={closeMenu}
+                className="inline-flex h-11 w-11 items-center justify-center text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
               >
                 <Icon className="h-5 w-5" />
               </a>

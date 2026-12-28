@@ -29,7 +29,7 @@ function TypedLine({ tokens, visibleCount, text }) {
   return (
     <>
       <span className="sr-only">{text}</span>
-      <span aria-hidden="true">
+      <span aria-hidden="true" aria-live="off">
         {tokens.map((token) =>
           token.isSpace ? (
             <span key={token.key}>
