@@ -485,10 +485,13 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(!src.includes("pb-4"), "PortraitRotator.jsx must keep the photo frame flush with the portrait");
   });
 
-  it("uses a bottom-up scrim so Up Close gallery text stays readable", () => {
+  it("uses a liquid-glass panel so Up Close gallery text stays readable over the project image", () => {
     const src = fs.readFileSync(path.join(componentsDir, "sections", "UpClose.jsx"), "utf8");
-    assert.ok(src.includes("bg-black/90"), "UpClose.jsx must place gallery text on a dark metadata panel");
-    assert.ok(src.includes("bg-gradient-to-t"), "UpClose.jsx must use a bottom-up scrim");
+    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+    assert.ok(src.includes("upclose-glass"), "UpClose.jsx must place gallery text on a glass panel");
+    assert.equal(src.includes("bg-black/90"), false, "UpClose.jsx must not hide the project image behind an opaque black panel");
+    assert.ok(css.includes(".upclose-glass"), "globals.css must define the gallery glass panel");
+    assert.ok(css.includes("backdrop-filter: blur("), "gallery glass must blur the project image behind the copy");
   });
 });
 
