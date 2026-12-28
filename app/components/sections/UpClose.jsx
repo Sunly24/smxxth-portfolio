@@ -142,7 +142,9 @@ export default function UpClose() {
   const movedRef = useRef(false);
   const autoplayPausedRef = useRef(false);
   const [dragging, setDragging] = useState(false);
-  const [autoplayPaused, setAutoplayPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const autoplayPaused = userPaused || reducedMotion;
   // Only the centered slide is in the tab order. Duplicate copies and the
   // offscreen slides stay out, so Tab cannot scroll the track away from indexRef.
   const [activeIndex, setActiveIndex] = useState(projects.length);
@@ -151,15 +153,15 @@ export default function UpClose() {
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      if (!media.matches) return;
-      autoplayPausedRef.current = true;
-      setAutoplayPaused(true);
-    };
+    const sync = () => setReducedMotion(media.matches);
     sync();
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, []);
+
+  useEffect(() => {
+    autoplayPausedRef.current = autoplayPaused;
+  }, [autoplayPaused]);
 
   useIsoLayoutEffect(() => {
     const el = trackRef.current;
@@ -621,16 +623,8 @@ export default function UpClose() {
   };
 
   const toggleAutoplay = () => {
-    if (prefersReducedMotion()) {
-      autoplayPausedRef.current = true;
-      setAutoplayPaused(true);
-      return;
-    }
-    setAutoplayPaused((paused) => {
-      const next = !paused;
-      autoplayPausedRef.current = next;
-      return next;
-    });
+    if (reducedMotion) return;
+    setUserPaused((paused) => !paused);
   };
 
   return (
@@ -642,11 +636,17 @@ export default function UpClose() {
         <button
           type="button"
           onClick={toggleAutoplay}
-          aria-pressed={autoplayPaused}
-          aria-label={autoplayPaused ? "Play gallery auto-scroll" : "Pause gallery auto-scroll"}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] transition-colors hover:bg-[var(--accent-soft)]"
+          disabled={reducedMotion}
+          aria-label={
+            reducedMotion
+              ? "Gallery auto-scroll off"
+              : autoplayPaused
+                ? "Play gallery auto-scroll"
+                : "Pause gallery auto-scroll"
+          }
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] transition-colors hover:bg-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {autoplayPaused ? (
+          {autoplayPaused && !reducedMotion ? (
             <Play className="h-4 w-4" strokeWidth={1.75} />
           ) : (
             <Pause className="h-4 w-4" strokeWidth={1.75} />

@@ -451,8 +451,9 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(navbarSrc.includes("aria-expanded={menuOpen}"), "Navbar.jsx must set aria-expanded on the mobile menu button");
     assert.ok(navbarSrc.includes("aria-controls={menuId}"), "Navbar.jsx must set aria-controls on the mobile menu button");
     assert.ok(navbarSrc.includes("Open menu"), "Navbar.jsx must label the closed mobile menu button");
-    assert.ok(
-      navbarSrc.includes('event.key !== "Escape"') || navbarSrc.includes('event.key === "Escape"'),
+    assert.match(
+      navbarSrc,
+      /event\.key !== "Escape"[\s\S]*setMenuOpen\(false\)/,
       "Navbar.jsx must close the mobile menu on Escape",
     );
     assert.ok(navbarSrc.includes("md:hidden"), "Navbar.jsx must keep the mobile menu control below the md breakpoint");
@@ -588,7 +589,14 @@ describe("accessibility, SEO, and UX polish", () => {
     assert.ok(src.includes("tabIndex={duplicate || !active ? -1 : 0}"), "UpClose.jsx duplicate links must leave the tab order");
     assert.ok(src.includes("Pause gallery auto-scroll"), "UpClose.jsx must expose a pause control");
     assert.ok(src.includes("Play gallery auto-scroll"), "UpClose.jsx must expose a play control");
+    assert.equal(
+      src.includes("aria-pressed={autoplayPaused}"),
+      false,
+      "UpClose.jsx pause control must not combine a changing action label with aria-pressed",
+    );
     assert.ok(src.includes("prefers-reduced-motion"), "UpClose.jsx must respect prefers-reduced-motion");
+    assert.ok(src.includes("disabled={reducedMotion}"), "UpClose.jsx must disable auto-scroll playback when reduced motion is preferred");
+    assert.ok(src.includes("Gallery auto-scroll off"), "UpClose.jsx must not offer Play when reduced motion keeps autoplay off");
     assert.ok(
       src.includes("Math.abs(x) <= Math.abs(y)"),
       "UpClose.jsx must ignore vertical-dominant wheel events so the page can scroll",
