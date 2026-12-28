@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Pause, Play } from "lucide-react";
 import { projects } from "@/app/data/content";
 
 const LOOP_COPIES = 3;
@@ -85,19 +85,33 @@ function projectTitleAt(index) {
   return projects[normalized].title;
 }
 
-function ProjectSlide({ project, index, active, onCardClick }) {
+function isDuplicateCopy(index) {
+  const count = projects.length;
+  if (!count) return false;
+  return index < count || index >= count * 2;
+}
+
+function slideLink(node) {
+  return node instanceof Element ? node.closest("a") : null;
+}
+
+function ProjectSlide({ project, index, active, duplicate, onCardClick }) {
   return (
-    <button
-      type="button"
-      tabIndex={active ? 0 : -1}
-      aria-current={active ? "true" : undefined}
-      onClick={(event) => onCardClick(event, project.link)}
+    <a
+      href={project.link}
+      target="_blank"
+      rel="noopener noreferrer"
+      tabIndex={duplicate || !active ? -1 : 0}
+      aria-hidden={duplicate ? "true" : undefined}
+      aria-current={!duplicate && active ? "true" : undefined}
+      draggable={false}
+      onClick={(event) => onCardClick(event)}
       onDragStart={(event) => event.preventDefault()}
       className="group relative h-[78vw] max-h-[420px] min-h-[300px] w-[82vw] max-w-[920px] shrink-0 overflow-hidden rounded-2xl text-left sm:h-[42vw] sm:min-h-[320px] sm:rounded-3xl"
     >
       <Image
         src={project.image}
-        alt={project.title}
+        alt={duplicate ? "" : project.title}
         fill
         sizes="(max-width: 920px) 82vw, 920px"
         draggable={false}
@@ -119,19 +133,35 @@ function ProjectSlide({ project, index, active, onCardClick }) {
           <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
         </span>
       </div>
-    </button>
+    </a>
   );
 }
 
 export default function UpClose() {
   const trackRef = useRef(null);
   const movedRef = useRef(false);
+  const autoplayPausedRef = useRef(false);
   const [dragging, setDragging] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const autoplayPaused = userPaused || reducedMotion;
   // Only the centered slide is in the tab order. Duplicate copies and the
   // offscreen slides stay out, so Tab cannot scroll the track away from indexRef.
   const [activeIndex, setActiveIndex] = useState(projects.length);
 
   const loopedProjects = Array.from({ length: LOOP_COPIES }, () => projects).flat();
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    autoplayPausedRef.current = autoplayPaused;
+  }, [autoplayPaused]);
 
   useIsoLayoutEffect(() => {
     const el = trackRef.current;
@@ -148,7 +178,7 @@ export default function UpClose() {
     let lastWheelEvent = 0;
     let lastWidth = el.clientWidth;
     let draggingHoriz = false;
-    // Chrome and Firefox focus the button under a press even when tabIndex is
+    // Chrome and Firefox focus the link under a press even when tabIndex is
     // -1. That focus is not keyboard navigation; ignore it until the gesture
     // (and the focus event that can follow pointerup) has finished.
     let pointerSuppressesFocus = false;
@@ -206,11 +236,11 @@ export default function UpClose() {
     };
 
     const focusSettledSlide = () => {
-      const button = el.children[indexRef.current];
-      if (!(button instanceof HTMLElement)) return;
-      if (!el.contains(document.activeElement) || document.activeElement === button) return;
+      const slide = el.children[indexRef.current];
+      if (!(slide instanceof HTMLElement)) return;
+      if (!el.contains(document.activeElement) || document.activeElement === slide) return;
       syncingFocus = true;
-      button.focus({ preventScroll: true });
+      slide.focus({ preventScroll: true });
       syncingFocus = false;
     };
 
@@ -301,13 +331,15 @@ export default function UpClose() {
       const { x, y } = wheelPixels(event, el);
       if (Math.abs(x) < 0.01 && Math.abs(y) < 0.01) return;
 
-      // Keep the rest of the page scrolling when the pointer is elsewhere.
-      // Over the carousel, both axes step exactly one card per gesture.
+      // Vertical-dominant wheel events scroll the page. Only horizontal
+      // intent steps the gallery one card at a time.
+      if (Math.abs(x) <= Math.abs(y)) return;
+
       event.preventDefault();
       if (drag.active) return;
 
       lastWheelEvent = performance.now();
-      const delta = Math.abs(x) > Math.abs(y) ? x : y;
+      const delta = x;
 
       if (gestureLocked || animating) {
         gestureLocked = true;
@@ -328,9 +360,9 @@ export default function UpClose() {
 
     const onMouseDown = (event) => {
       if (event.button !== 0) return;
-      const button = event.target instanceof Element ? event.target.closest("button") : null;
-      if (!button || !el.contains(button)) return;
-      const index = [...el.children].indexOf(button);
+      const slide = slideLink(event.target);
+      if (!slide || !el.contains(slide)) return;
+      const index = [...el.children].indexOf(slide);
       // Keep pointer focus on the centered card so a click there can still be
       // followed by arrow keys. Peeking cards must not take focus: the browser
       // would scroll them into view and onFocusIn would retarget the drag.
@@ -469,15 +501,15 @@ export default function UpClose() {
 
     const onFocusIn = (event) => {
       if (syncingFocus) return;
-      const button = event.target instanceof Element ? event.target.closest("button") : null;
-      if (!button || !el.contains(button)) return;
-      const index = [...el.children].indexOf(button);
+      const slide = slideLink(event.target);
+      if (!slide || !el.contains(slide)) return;
+      const index = [...el.children].indexOf(slide);
       if (index < 0) return;
 
       const pointerFocus =
         drag.active ||
         pointerSuppressesFocus ||
-        (typeof button.matches === "function" && !button.matches(":focus-visible"));
+        (typeof slide.matches === "function" && !slide.matches(":focus-visible"));
       if (pointerFocus) {
         // Undo a scroll-into-view the browser applied while focusing the
         // pressed card. Keyboard focus is not corrected here; it syncs below.
@@ -500,8 +532,8 @@ export default function UpClose() {
       // Alt/Meta+Arrow is history navigation. Ctrl/Shift+Arrow belong to the
       // browser and OS as well, so only an unmodified arrow moves a card.
       if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
-      const button = event.target instanceof Element ? event.target.closest("button") : null;
-      if (!button || !el.contains(button)) return;
+      const slide = slideLink(event.target);
+      if (!slide || !el.contains(slide)) return;
       event.preventDefault();
       step(event.key === "ArrowRight" ? 1 : -1);
     };
@@ -526,21 +558,21 @@ export default function UpClose() {
     const resumeAutoplay = () => {
       paused = false;
     };
-    const autoplay = prefersReducedMotion()
-      ? 0
-      : window.setInterval(() => {
-          if (
-            paused ||
-            !inView ||
-            drag.active ||
-            animating ||
-            gestureLocked ||
-            document.hidden
-          ) {
-            return;
-          }
-          step(1);
-        }, 5000);
+    const autoplay = window.setInterval(() => {
+      if (
+        autoplayPausedRef.current ||
+        prefersReducedMotion() ||
+        paused ||
+        !inView ||
+        drag.active ||
+        animating ||
+        gestureLocked ||
+        document.hidden
+      ) {
+        return;
+      }
+      step(1);
+    }, 5000);
 
     el.addEventListener("pointerenter", pauseAutoplay);
     el.addEventListener("pointerleave", resumeAutoplay);
@@ -583,13 +615,16 @@ export default function UpClose() {
     };
   }, []);
 
-  const onCardClick = (event, href) => {
+  const onCardClick = (event) => {
     if (movedRef.current) {
       event.preventDefault();
       event.stopPropagation();
-      return;
     }
-    window.open(href, "_blank", "noopener,noreferrer");
+  };
+
+  const toggleAutoplay = () => {
+    if (reducedMotion) return;
+    setUserPaused((paused) => !paused);
   };
 
   return (
@@ -597,6 +632,27 @@ export default function UpClose() {
       aria-label="Project gallery"
       className="relative my-12 w-screen max-w-[100vw] left-1/2 -translate-x-1/2"
     >
+      <div className="mx-auto mb-4 flex max-w-5xl justify-end px-6 sm:px-8">
+        <button
+          type="button"
+          onClick={toggleAutoplay}
+          disabled={reducedMotion}
+          aria-label={
+            reducedMotion
+              ? "Gallery auto-scroll off"
+              : autoplayPaused
+                ? "Play gallery auto-scroll"
+                : "Pause gallery auto-scroll"
+          }
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] transition-colors hover:bg-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {autoplayPaused && !reducedMotion ? (
+            <Play className="h-4 w-4" strokeWidth={1.75} />
+          ) : (
+            <Pause className="h-4 w-4" strokeWidth={1.75} />
+          )}
+        </button>
+      </div>
       <div
         ref={trackRef}
         className={`upclose-track flex gap-4 overflow-x-hidden px-[9vw] pb-2 sm:gap-6 ${
@@ -609,6 +665,7 @@ export default function UpClose() {
             project={project}
             index={index}
             active={index === activeIndex}
+            duplicate={isDuplicateCopy(index)}
             onCardClick={onCardClick}
           />
         ))}

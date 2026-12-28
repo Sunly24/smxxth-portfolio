@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { navLinks, profile } from "@/app/data/content";
 import { socialIcons } from "@/app/components/ui/SocialIcons";
@@ -36,7 +37,7 @@ function SectionLink({ link, active, onNavigate, className = "" }) {
 
   return (
     <a
-      href={link.href}
+      href={`/${link.href}`}
       aria-current={isActive ? "true" : undefined}
       onClick={onNavigate}
       className={`text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
@@ -52,9 +53,12 @@ function SectionLink({ link, active, onNavigate, className = "" }) {
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const [active, setActive] = useState("about");
+  const [active, setActive] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
+  const menuButtonRef = useRef(null);
+  const menuRef = useRef(null);
+  const restoreMenuFocusRef = useRef(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -68,15 +72,21 @@ export default function Navbar() {
 
     const updateActive = () => {
       const marker = 120;
-      let current = sectionIds[0];
-      for (const id of sectionIds) {
+      const presentIds = sectionIds.filter((id) => document.getElementById(id));
+      if (presentIds.length === 0) {
+        setActive("");
+        return;
+      }
+
+      let current = presentIds[0];
+      for (const id of presentIds) {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top <= marker) current = id;
       }
 
       const scrolledToBottom =
         window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      if (scrolledToBottom) current = sectionIds[sectionIds.length - 1];
+      if (scrolledToBottom) current = presentIds[presentIds.length - 1];
 
       setActive(current);
     };
@@ -94,11 +104,20 @@ export default function Navbar() {
     if (!menuOpen) return undefined;
 
     const onKeyDown = (event) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key !== "Escape") return;
+      const focusInsideMenu = menuRef.current?.contains(document.activeElement);
+      restoreMenuFocusRef.current = Boolean(focusInsideMenu);
+      setMenuOpen(false);
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (menuOpen || !restoreMenuFocusRef.current) return;
+    restoreMenuFocusRef.current = false;
+    menuButtonRef.current?.focus();
   }, [menuOpen]);
 
   useEffect(() => {
@@ -111,6 +130,15 @@ export default function Navbar() {
   }, []);
 
   const closeMenu = () => setMenuOpen(false);
+  const goHome = (event) => {
+    closeMenu();
+    if (window.location.pathname !== "/") return;
+    event.preventDefault();
+    window.scrollTo(0, 0);
+    if (window.location.hash !== "#top") {
+      window.history.replaceState(null, "", "/#top");
+    }
+  };
   const headerSolid = scrolled || menuOpen;
 
   return (
@@ -122,14 +150,14 @@ export default function Navbar() {
       }`}
     >
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3 sm:px-8">
-        <a
-          href="#top"
+        <Link
+          href="/#top"
           className="flex shrink-0 items-center text-[var(--fg)]"
           aria-label="Home"
-          onClick={closeMenu}
+          onClick={goHome}
         >
           <SunlyLogo className="h-8 w-auto sm:h-9" />
-        </a>
+        </Link>
 
         <nav className="hidden items-center gap-6 md:flex" aria-label="Page sections">
           {navLinks.map((link) => (
@@ -149,7 +177,7 @@ export default function Navbar() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.label}
-                  className="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                  className="inline-flex h-11 w-11 items-center justify-center text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)] md:h-8 md:w-8"
                 >
                   <Icon className="h-5 w-5" />
                 </a>
@@ -158,6 +186,7 @@ export default function Navbar() {
           </div>
           <ThemeToggle />
           <button
+            ref={menuButtonRef}
             type="button"
             className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--fg)] transition-colors hover:bg-[var(--accent-soft)] md:hidden"
             aria-expanded={menuOpen}
@@ -175,6 +204,7 @@ export default function Navbar() {
       </div>
 
       <nav
+        ref={menuRef}
         id={menuId}
         aria-label="Page sections"
         hidden={!menuOpen}
@@ -203,7 +233,8 @@ export default function Navbar() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={social.label}
-                className="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                onClick={closeMenu}
+                className="inline-flex h-11 w-11 items-center justify-center text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
               >
                 <Icon className="h-5 w-5" />
               </a>

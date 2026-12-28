@@ -444,6 +444,8 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(navbarSrc.includes("currentColor"), "Navbar wordmark must use currentColor for theme contrast");
     assert.ok(navbarSrc.includes("#ef2b2b"), "Navbar wordmark must keep the red dot");
     assert.ok(!navbarSrc.includes("/logo.png"), "Navbar.jsx must not use the navy logo.png asset");
+    assert.ok(navbarSrc.includes('href="/#top"'), "Navbar.jsx logo must target /#top");
+    assert.ok(navbarSrc.includes("window.scrollTo(0, 0)"), "Navbar.jsx logo must scroll to the top when already on /");
   });
 
   it("exposes a mobile section menu with aria-expanded and aria-controls", () => {
@@ -451,7 +453,11 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(navbarSrc.includes("aria-expanded={menuOpen}"), "Navbar.jsx must set aria-expanded on the mobile menu button");
     assert.ok(navbarSrc.includes("aria-controls={menuId}"), "Navbar.jsx must set aria-controls on the mobile menu button");
     assert.ok(navbarSrc.includes("Open menu"), "Navbar.jsx must label the closed mobile menu button");
-    assert.ok(navbarSrc.includes('event.key === "Escape"'), "Navbar.jsx must close the mobile menu on Escape");
+    assert.match(
+      navbarSrc,
+      /event\.key !== "Escape"[\s\S]*setMenuOpen\(false\)/,
+      "Navbar.jsx must close the mobile menu on Escape",
+    );
     assert.ok(navbarSrc.includes("md:hidden"), "Navbar.jsx must keep the mobile menu control below the md breakpoint");
   });
 
@@ -467,6 +473,8 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(navbarSrc.includes('aria-current={isActive ? "true" : undefined}'), "Navbar.jsx must mark the active section link");
     assert.ok(navbarSrc.includes("text-[var(--fg-muted)]"), "Navbar.jsx inactive links must use the muted foreground for contrast");
     assert.ok(navbarSrc.includes("scrollHeight"), "Navbar.jsx must activate the last section at the bottom of the page");
+    assert.ok(navbarSrc.includes('href={`/${link.href}`}'), "Navbar.jsx section links must work from the 404 page");
+    assert.ok(navbarSrc.includes("presentIds.length === 0"), "Navbar.jsx must not highlight a section on pages without those sections");
     assert.ok(navbarSrc.includes("overflow-y-auto"), "Navbar.jsx mobile menu must scroll on short screens");
   });
 
@@ -504,5 +512,165 @@ describe("hero typewriter", () => {
     assert.ok(src.includes("clearTimeout"), "HeroTypewriter.jsx must clear timeouts on cleanup");
     assert.ok(src.includes("sr-only"), "HeroTypewriter.jsx must expose full text via sr-only");
     assert.ok(src.includes('aria-hidden="true"'), "HeroTypewriter.jsx must hide animated char spans from screen readers");
+    assert.equal(
+      /aria-live\s*=\s*["']polite["']/.test(src) || /aria-live\s*=\s*["']assertive["']/.test(src),
+      false,
+      "HeroTypewriter.jsx must not announce per-character updates to screen readers",
+    );
+  });
+});
+
+function hexToRgb(hex) {
+  const value = hex.replace("#", "");
+  return {
+    r: parseInt(value.slice(0, 2), 16),
+    g: parseInt(value.slice(2, 4), 16),
+    b: parseInt(value.slice(4, 6), 16),
+  };
+}
+
+function relativeLuminance(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const channel = (component) => {
+    const srgb = component / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+function contrastRatio(foreground, background) {
+  const lighter = Math.max(relativeLuminance(foreground), relativeLuminance(background));
+  const darker = Math.min(relativeLuminance(foreground), relativeLuminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function readThemeTokens(css, selector) {
+  const block = css.match(new RegExp(`${selector}\\s*\\{([\\s\\S]*?)\\n\\}`));
+  assert.ok(block, `Could not locate ${selector} theme block`);
+  const tokens = {};
+  for (const match of block[1].matchAll(/--([a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})/g)) {
+    tokens[match[1]] = match[2];
+  }
+  return tokens;
+}
+
+describe("accessibility, SEO, and UX polish", () => {
+  it("raises --fg-faint to WCAG AA contrast while remaining below --fg-muted", () => {
+    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+    const light = readThemeTokens(css, ":root");
+    const dark = readThemeTokens(css, "html\\.dark");
+
+    for (const [name, tokens] of [
+      ["light", light],
+      ["dark", dark],
+    ]) {
+      assert.ok(tokens["fg-faint"], `${name} theme must define --fg-faint`);
+      assert.ok(tokens["fg-muted"], `${name} theme must define --fg-muted`);
+      assert.ok(tokens.bg, `${name} theme must define --bg`);
+      const faintContrast = contrastRatio(tokens["fg-faint"], tokens.bg);
+      const mutedContrast = contrastRatio(tokens["fg-muted"], tokens.bg);
+      assert.ok(
+        faintContrast >= 4.5,
+        `${name} --fg-faint contrast ${faintContrast.toFixed(2)} must be >= 4.5:1 against --bg`,
+      );
+      assert.ok(
+        faintContrast < mutedContrast,
+        `${name} --fg-faint must stay visually quieter than --fg-muted`,
+      );
+    }
+  });
+
+  it("makes Up Close slides semantic links with pause controls and hidden loop copies", () => {
+    const src = fs.readFileSync(path.join(componentsDir, "sections", "UpClose.jsx"), "utf8");
+    assert.equal(src.includes("window.open"), false, "UpClose.jsx must not open projects with window.open");
+    assert.equal(src.includes("<button"), true, "UpClose.jsx must keep a Pause/Play button");
+    assert.ok(src.includes('target="_blank"'), "UpClose.jsx slides must be links that open in a new tab");
+    assert.ok(src.includes('rel="noopener noreferrer"'), "UpClose.jsx slides must set rel=noopener noreferrer");
+    assert.ok(src.includes("href={project.link}"), "UpClose.jsx slides must use the project href");
+    assert.ok(src.includes('aria-hidden={duplicate ? "true" : undefined}'), "UpClose.jsx must hide duplicate loop copies");
+    assert.ok(src.includes("tabIndex={duplicate || !active ? -1 : 0}"), "UpClose.jsx duplicate links must leave the tab order");
+    assert.ok(src.includes("Pause gallery auto-scroll"), "UpClose.jsx must expose a pause control");
+    assert.ok(src.includes("Play gallery auto-scroll"), "UpClose.jsx must expose a play control");
+    assert.equal(
+      src.includes("aria-pressed={autoplayPaused}"),
+      false,
+      "UpClose.jsx pause control must not combine a changing action label with aria-pressed",
+    );
+    assert.ok(src.includes("prefers-reduced-motion"), "UpClose.jsx must respect prefers-reduced-motion");
+    assert.ok(src.includes("disabled={reducedMotion}"), "UpClose.jsx must disable auto-scroll playback when reduced motion is preferred");
+    assert.ok(src.includes("Gallery auto-scroll off"), "UpClose.jsx must not offer Play when reduced motion keeps autoplay off");
+    assert.ok(
+      src.includes("Math.abs(x) <= Math.abs(y)"),
+      "UpClose.jsx must ignore vertical-dominant wheel events so the page can scroll",
+    );
+    assert.equal(
+      src.includes("Over the carousel, both axes step exactly one card per gesture."),
+      false,
+      "UpClose.jsx must not hijack vertical wheel scrolling",
+    );
+  });
+
+  it("restores mobile-menu focus on Escape and closes the menu from social links", () => {
+    const navbarSrc = fs.readFileSync(path.join(componentsDir, "layout", "Navbar.jsx"), "utf8");
+    assert.ok(navbarSrc.includes("menuButtonRef"), "Navbar.jsx must keep a ref to the mobile menu toggle");
+    assert.ok(navbarSrc.includes("menuRef"), "Navbar.jsx must keep a ref to the mobile menu");
+    assert.ok(
+      navbarSrc.includes("menuButtonRef.current?.focus()"),
+      "Navbar.jsx must restore focus to the menu toggle when Escape closes the menu",
+    );
+    assert.ok(
+      navbarSrc.includes("restoreMenuFocusRef"),
+      "Navbar.jsx must restore toggle focus after the menu has closed",
+    );
+    assert.ok(
+      navbarSrc.includes("focusInsideMenu"),
+      "Navbar.jsx must restore toggle focus only when Escape is pressed from inside the menu",
+    );
+    assert.ok(
+      navbarSrc.includes("onClick={closeMenu}"),
+      "Navbar.jsx must close the mobile menu when a social link inside it is clicked",
+    );
+  });
+
+  it("gives icon controls 44px tap targets on small screens and a page-level footer landmark", () => {
+    const themeSrc = fs.readFileSync(path.join(componentsDir, "layout", "ThemeToggle.jsx"), "utf8");
+    const navbarSrc = fs.readFileSync(path.join(componentsDir, "layout", "Navbar.jsx"), "utf8");
+    const workSrc = fs.readFileSync(path.join(componentsDir, "sections", "Work.jsx"), "utf8");
+    const pageSrc = fs.readFileSync(path.join(rootDir, "app", "page.js"), "utf8");
+    const footerSrc = fs.readFileSync(path.join(componentsDir, "layout", "SiteFooter.jsx"), "utf8");
+    const contactSrc = fs.readFileSync(path.join(componentsDir, "sections", "Contact.jsx"), "utf8");
+
+    assert.ok(themeSrc.includes("h-11 w-11"), "ThemeToggle.jsx must use a 44px tap target on small screens");
+    assert.ok(navbarSrc.includes("h-11 w-11"), "Navbar.jsx social icon links must use 44px tap targets");
+    assert.ok(workSrc.includes("h-11 w-11"), "Work.jsx project icon links must use 44px tap targets");
+    assert.ok(pageSrc.includes("<SiteFooter"), "app/page.js must render the site footer outside main");
+    assert.ok(footerSrc.includes("<footer"), "SiteFooter.jsx must use a footer landmark");
+    assert.equal(contactSrc.includes("<footer"), false, "Contact.jsx must not nest the page footer inside the contact section");
+  });
+
+  it("exports metadataBase, Open Graph, Twitter, robots, sitemap, and a themed 404 page", () => {
+    const layoutSrc = fs.readFileSync(path.join(rootDir, "app", "layout.js"), "utf8");
+    assert.ok(
+      layoutSrc.includes('metadataBase: new URL("https://smxxth-portfolio.vercel.app")'),
+      "app/layout.js must set metadataBase to the production URL",
+    );
+    assert.ok(layoutSrc.includes("openGraph"), "app/layout.js must export Open Graph metadata");
+    assert.ok(layoutSrc.includes("twitter"), "app/layout.js must export Twitter metadata");
+
+    const robotsSrc = fs.readFileSync(path.join(rootDir, "app", "robots.js"), "utf8");
+    assert.ok(robotsSrc.includes("https://smxxth-portfolio.vercel.app"), "app/robots.js must reference the production host");
+    assert.ok(robotsSrc.includes("sitemap.xml"), "app/robots.js must point at the sitemap");
+
+    const sitemapSrc = fs.readFileSync(path.join(rootDir, "app", "sitemap.js"), "utf8");
+    assert.ok(sitemapSrc.includes("https://smxxth-portfolio.vercel.app"), "app/sitemap.js must list the production URL");
+
+    const notFoundSrc = fs.readFileSync(path.join(rootDir, "app", "not-found.js"), "utf8");
+    assert.ok(notFoundSrc.includes("Page not found"), "app/not-found.js must explain the missing page");
+    assert.ok(notFoundSrc.includes('href="/"'), "app/not-found.js must link back home");
+    assert.ok(notFoundSrc.includes("Back to home"), "app/not-found.js must label the home link clearly");
+    assert.ok(
+      notFoundSrc.includes("focus-visible:ring-2") && notFoundSrc.includes("focus-visible:ring-[var(--fg)]"),
+      "app/not-found.js Back to home CTA must show a theme-token focus-visible ring",
+    );
   });
 });

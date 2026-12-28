@@ -92,7 +92,7 @@ export default function Work() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${project.title} on GitHub`}
-                        className="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                        className="inline-flex h-11 w-11 items-center justify-center text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)] md:h-8 md:w-8"
                       >
                         <GitHubIcon className="h-6 w-6" />
                       </a>
@@ -102,7 +102,7 @@ export default function Work() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Open ${project.title}`}
-                      className="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                      className="inline-flex h-11 w-11 items-center justify-center text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)] md:h-8 md:w-8"
                     >
                       <ExternalLink className="h-6 w-6" strokeWidth={1.5} />
                     </a>

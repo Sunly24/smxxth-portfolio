@@ -58,7 +58,7 @@ export default function ThemeToggle({ className = "" }) {
     return (
       <button
         type="button"
-        className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--fg-muted)] ${className}`}
+        className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--fg-muted)] md:h-9 md:w-9 ${className}`}
         aria-label="Toggle theme"
       />
     );
@@ -68,7 +68,7 @@ export default function ThemeToggle({ className = "" }) {
     <button
       type="button"
       onClick={toggle}
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--fg-muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--fg)] ${className}`}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--fg-muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--fg)] md:h-9 md:w-9 ${className}`}
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
     >
       {theme === "dark" ? (

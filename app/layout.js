@@ -17,9 +17,25 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata = {
+  metadataBase: new URL("https://smxxth-portfolio.vercel.app"),
   title: "Chao Sunly — Portfolio",
   description:
     "Mobile & Web Developer based in Phnom Penh. Building thoughtful products for the web.",
+  openGraph: {
+    title: "Chao Sunly — Portfolio",
+    description:
+      "Mobile & Web Developer based in Phnom Penh. Building thoughtful products for the web.",
+    url: "https://smxxth-portfolio.vercel.app",
+    siteName: "Chao Sunly — Portfolio",
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Chao Sunly — Portfolio",
+    description:
+      "Mobile & Web Developer based in Phnom Penh. Building thoughtful products for the web.",
+  },
 };
 
 const themeInitScript = `
