@@ -444,6 +444,8 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(navbarSrc.includes("currentColor"), "Navbar wordmark must use currentColor for theme contrast");
     assert.ok(navbarSrc.includes("#ef2b2b"), "Navbar wordmark must keep the red dot");
     assert.ok(!navbarSrc.includes("/logo.png"), "Navbar.jsx must not use the navy logo.png asset");
+    assert.ok(navbarSrc.includes('href="/#top"'), "Navbar.jsx logo must target /#top");
+    assert.ok(navbarSrc.includes("window.scrollTo(0, 0)"), "Navbar.jsx logo must scroll to the top when already on /");
   });
 
   it("exposes a mobile section menu with aria-expanded and aria-controls", () => {
@@ -666,5 +668,9 @@ describe("accessibility, SEO, and UX polish", () => {
     assert.ok(notFoundSrc.includes("Page not found"), "app/not-found.js must explain the missing page");
     assert.ok(notFoundSrc.includes('href="/"'), "app/not-found.js must link back home");
     assert.ok(notFoundSrc.includes("Back to home"), "app/not-found.js must label the home link clearly");
+    assert.ok(
+      notFoundSrc.includes("focus-visible:ring-2") && notFoundSrc.includes("focus-visible:ring-[var(--fg)]"),
+      "app/not-found.js Back to home CTA must show a theme-token focus-visible ring",
+    );
   });
 });

@@ -130,6 +130,15 @@ export default function Navbar() {
   }, []);
 
   const closeMenu = () => setMenuOpen(false);
+  const goHome = (event) => {
+    closeMenu();
+    if (window.location.pathname !== "/") return;
+    event.preventDefault();
+    window.scrollTo(0, 0);
+    if (window.location.hash !== "#top") {
+      window.history.replaceState(null, "", "/#top");
+    }
+  };
   const headerSolid = scrolled || menuOpen;
 
   return (
@@ -142,10 +151,10 @@ export default function Navbar() {
     >
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3 sm:px-8">
         <Link
-          href="/"
+          href="/#top"
           className="flex shrink-0 items-center text-[var(--fg)]"
           aria-label="Home"
-          onClick={closeMenu}
+          onClick={goHome}
         >
           <SunlyLogo className="h-8 w-auto sm:h-9" />
         </Link>

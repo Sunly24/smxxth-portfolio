@@ -24,7 +24,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="mt-8 inline-flex min-h-11 w-fit items-center rounded-full px-6 py-3 text-sm font-medium transition hover:opacity-80"
+          className="mt-8 inline-flex min-h-11 w-fit items-center rounded-full px-6 py-3 text-sm font-medium transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fg)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
           style={{ backgroundColor: "var(--btn-bg)", color: "var(--btn-fg)" }}
         >
           Back to home
