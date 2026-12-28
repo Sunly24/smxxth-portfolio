@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { navLinks, profile } from "@/app/data/content";
 import { socialIcons } from "@/app/components/ui/SocialIcons";
@@ -36,7 +37,7 @@ function SectionLink({ link, active, onNavigate, className = "" }) {
 
   return (
     <a
-      href={link.href}
+      href={`/${link.href}`}
       aria-current={isActive ? "true" : undefined}
       onClick={onNavigate}
       className={`text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
@@ -52,7 +53,7 @@ function SectionLink({ link, active, onNavigate, className = "" }) {
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const [active, setActive] = useState("about");
+  const [active, setActive] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const menuButtonRef = useRef(null);
@@ -71,15 +72,21 @@ export default function Navbar() {
 
     const updateActive = () => {
       const marker = 120;
-      let current = sectionIds[0];
-      for (const id of sectionIds) {
+      const presentIds = sectionIds.filter((id) => document.getElementById(id));
+      if (presentIds.length === 0) {
+        setActive("");
+        return;
+      }
+
+      let current = presentIds[0];
+      for (const id of presentIds) {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top <= marker) current = id;
       }
 
       const scrolledToBottom =
         window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      if (scrolledToBottom) current = sectionIds[sectionIds.length - 1];
+      if (scrolledToBottom) current = presentIds[presentIds.length - 1];
 
       setActive(current);
     };
@@ -134,14 +141,14 @@ export default function Navbar() {
       }`}
     >
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3 sm:px-8">
-        <a
-          href="#top"
+        <Link
+          href="/"
           className="flex shrink-0 items-center text-[var(--fg)]"
           aria-label="Home"
           onClick={closeMenu}
         >
           <SunlyLogo className="h-8 w-auto sm:h-9" />
-        </a>
+        </Link>
 
         <nav className="hidden items-center gap-6 md:flex" aria-label="Page sections">
           {navLinks.map((link) => (

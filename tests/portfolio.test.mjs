@@ -470,6 +470,8 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(navbarSrc.includes('aria-current={isActive ? "true" : undefined}'), "Navbar.jsx must mark the active section link");
     assert.ok(navbarSrc.includes("text-[var(--fg-muted)]"), "Navbar.jsx inactive links must use the muted foreground for contrast");
     assert.ok(navbarSrc.includes("scrollHeight"), "Navbar.jsx must activate the last section at the bottom of the page");
+    assert.ok(navbarSrc.includes('href={`/${link.href}`}'), "Navbar.jsx section links must work from the 404 page");
+    assert.ok(navbarSrc.includes("presentIds.length === 0"), "Navbar.jsx must not highlight a section on pages without those sections");
     assert.ok(navbarSrc.includes("overflow-y-auto"), "Navbar.jsx mobile menu must scroll on short screens");
   });
 
