@@ -1,14 +1,60 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useEffect, useId, useState } from "react";
+import { Menu, X } from "lucide-react";
 import { navLinks, profile } from "@/app/data/content";
 import { socialIcons } from "@/app/components/ui/SocialIcons";
 import ThemeToggle from "./ThemeToggle";
 
+function SunlyLogo({ className = "" }) {
+  return (
+    <svg
+      viewBox="0 0 104 36"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <text
+        x="0"
+        y="28"
+        fill="currentColor"
+        fontFamily="var(--font-dm-sans), 'DM Sans', system-ui, sans-serif"
+        fontSize="28"
+        fontWeight="800"
+        letterSpacing="-0.04em"
+      >
+        SUNLY
+      </text>
+      <rect x="90" y="17" width="11" height="11" rx="2" fill="#ef2b2b" />
+    </svg>
+  );
+}
+
+function SectionLink({ link, active, onNavigate, className = "" }) {
+  const id = link.href.slice(1);
+  const isActive = active === id;
+
+  return (
+    <a
+      href={link.href}
+      aria-current={isActive ? "true" : undefined}
+      onClick={onNavigate}
+      className={`text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
+        isActive
+          ? "text-[var(--fg)] underline decoration-2 underline-offset-[10px]"
+          : "text-[var(--fg-faint)] hover:text-[var(--fg)]"
+      } ${className}`}
+    >
+      {link.label}
+    </a>
+  );
+}
+
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("about");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuId = useId();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -19,66 +65,75 @@ export default function Navbar() {
 
   useEffect(() => {
     const sectionIds = navLinks.map((link) => link.href.slice(1));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]) setActive(visible[0].target.id);
-      },
-      { rootMargin: "-35% 0px -45% 0px", threshold: [0.1, 0.35, 0.6] }
-    );
 
-    sectionIds.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
+    const updateActive = () => {
+      const marker = 120;
+      let current = sectionIds[0];
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= marker) current = id;
+      }
+      setActive(current);
+    };
 
-    return () => observer.disconnect();
+    updateActive();
+    window.addEventListener("scroll", updateActive, { passive: true });
+    window.addEventListener("resize", updateActive);
+    return () => {
+      window.removeEventListener("scroll", updateActive);
+      window.removeEventListener("resize", updateActive);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const onChange = () => {
+      if (media.matches) setMenuOpen(false);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  const closeMenu = () => setMenuOpen(false);
+  const headerSolid = scrolled || menuOpen;
 
   return (
     <header
       className={`sticky top-0 z-40 border-b transition-all ${
-        scrolled
+        headerSolid
           ? "border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md"
           : "border-transparent bg-transparent"
       }`}
     >
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3 sm:px-8">
-        <a href="#top" className="flex shrink-0 items-center" aria-label="Home">
-          <Image
-            src="/logo.png"
-            alt="SUNLY"
-            width={140}
-            height={55}
-            className="h-8 w-auto object-contain object-left sm:h-9"
-            preload
-          />
+        <a
+          href="#top"
+          className="flex shrink-0 items-center text-[var(--fg)]"
+          aria-label="Home"
+          onClick={closeMenu}
+        >
+          <SunlyLogo className="h-8 w-auto sm:h-9" />
         </a>
 
         <nav className="hidden items-center gap-6 md:flex" aria-label="Page sections">
-          {navLinks.map((link) => {
-            const id = link.href.slice(1);
-            const isActive = active === id;
-            return (
-              <a
-                key={link.href}
-                href={link.href}
-                className={`text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
-                  isActive
-                    ? "text-[var(--fg)]"
-                    : "text-[var(--fg-faint)] hover:text-[var(--fg)]"
-                }`}
-              >
-                {link.label}
-              </a>
-            );
-          })}
+          {navLinks.map((link) => (
+            <SectionLink key={link.href} link={link} active={active} />
+          ))}
         </nav>
 
-        <div className="flex items-center gap-3 sm:gap-3.5">
-          <div className="flex items-center gap-3.5 lg:hidden">
+        <div className="flex items-center gap-2 sm:gap-3.5">
+          <div className="hidden items-center gap-3.5 md:flex lg:hidden">
             {profile.socials.map((social) => {
               const Icon = socialIcons[social.label];
               if (!Icon) return null;
@@ -97,8 +152,60 @@ export default function Navbar() {
             })}
           </div>
           <ThemeToggle />
+          <button
+            type="button"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--fg)] transition-colors hover:bg-[var(--accent-soft)] md:hidden"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? (
+              <X className="h-5 w-5" strokeWidth={1.75} />
+            ) : (
+              <Menu className="h-5 w-5" strokeWidth={1.75} />
+            )}
+          </button>
         </div>
       </div>
+
+      <nav
+        id={menuId}
+        aria-label="Page sections"
+        hidden={!menuOpen}
+        className="border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
+      >
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {navLinks.map((link) => (
+            <li key={link.href}>
+              <SectionLink
+                link={link}
+                active={active}
+                onNavigate={closeMenu}
+                className="flex min-h-11 items-center"
+              />
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 flex items-center gap-4 border-t border-[var(--border)] pt-4">
+          {profile.socials.map((social) => {
+            const Icon = socialIcons[social.label];
+            if (!Icon) return null;
+            return (
+              <a
+                key={social.label}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={social.label}
+                className="text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+              >
+                <Icon className="h-5 w-5" />
+              </a>
+            );
+          })}
+        </div>
+      </nav>
     </header>
   );
 }

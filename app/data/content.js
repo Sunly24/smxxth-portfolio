@@ -193,7 +193,7 @@ export const projects = [
     description:
       "Point-of-Sale web application built to streamline store operations and customer checkout.",
     tech: ["React", "TypeScript", "MySQL", "Laravel"],
-    link: "https://jongban.e-khmer.com",
+    link: "https://gitlab.com/sonlychao169/phone_shop",
     image: "/work-4.png",
     tag: "WEB",
     label: "JONGBAN",
