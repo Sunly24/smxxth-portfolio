@@ -176,6 +176,87 @@ describe("skill groups and TechChip icons", () => {
       }
     }
   });
+
+  it("does not import full Iconify JSON collections into the client TechChip module", () => {
+    const techChipSrc = fs.readFileSync(path.join(componentsDir, "ui", "TechChip.jsx"), "utf8");
+    assert.equal(
+      techChipSrc.includes("@iconify-json/"),
+      false,
+      "TechChip.jsx must not import @iconify-json collections; ship only the icons the page uses",
+    );
+    for (const unused of ["express", "point-of-sale", "shield-account", "shield-check", "Maps", "google-maps"]) {
+      assert.equal(
+        techChipSrc.includes(unused),
+        false,
+        `TechChip.jsx still references unused icon "${unused}"`,
+      );
+    }
+  });
+});
+
+describe("contact form", () => {
+  it("handles submit errors, checks response.ok, and disables the button while sending", () => {
+    const contactSrc = fs.readFileSync(path.join(componentsDir, "sections", "Contact.jsx"), "utf8");
+    assert.ok(contactSrc.includes("try"), "Contact.jsx must wrap the submit request in try/catch/finally");
+    assert.ok(contactSrc.includes("catch"), "Contact.jsx must catch fetch/json failures");
+    assert.ok(contactSrc.includes("finally"), "Contact.jsx must clear the in-flight state in finally");
+    assert.ok(contactSrc.includes("response.ok"), "Contact.jsx must check response.ok");
+    assert.ok(
+      /disabled=\{[^}]*submitting/.test(contactSrc) || contactSrc.includes("disabled={submitting}"),
+      "Contact.jsx must disable the submit button while the request is in flight",
+    );
+    assert.equal(
+      contactSrc.includes("Missing form key. Add NEXT_PUBLIC_WEB3FORMS_KEY to .env.local"),
+      false,
+      "Contact.jsx must not show the developer setup message to visitors",
+    );
+    assert.ok(
+      contactSrc.includes("sonlychao169@gmail.com") || contactSrc.includes("profile.email"),
+      "Contact.jsx missing-key fallback must point visitors to the profile email",
+    );
+    assert.ok(contactSrc.includes("useRef"), "Contact.jsx must keep a ref in-flight guard");
+    assert.ok(
+      contactSrc.includes("submittingRef"),
+      "Contact.jsx must guard synchronous resubmits with submittingRef",
+    );
+    assert.ok(
+      /<fieldset[^>]*disabled=\{submitting\}/.test(contactSrc),
+      "Contact.jsx must disable form inputs while submitting",
+    );
+    assert.ok(
+      contactSrc.includes("statusRef") && contactSrc.includes("tabIndex={-1}"),
+      "Contact.jsx must restore keyboard focus to the status message after submit",
+    );
+    assert.ok(
+      contactSrc.includes("focus-visible:outline"),
+      "Contact.jsx status message must keep a visible keyboard focus indicator",
+    );
+    assert.equal(
+      /tabIndex=\{-1\}[\s\S]*outline-none/.test(contactSrc),
+      false,
+      "Contact.jsx status message must not hide the keyboard focus indicator",
+    );
+    assert.ok(
+      contactSrc.includes("focusLost") && contactSrc.includes("focusInForm"),
+      "Contact.jsx must not steal focus if the visitor moved outside the form",
+    );
+  });
+});
+
+describe("theme toggle sync", () => {
+  it("applies the root dark class from storage, system preference, and toggle updates", () => {
+    const themeSrc = fs.readFileSync(path.join(componentsDir, "layout", "ThemeToggle.jsx"), "utf8");
+    assert.ok(
+      themeSrc.includes('classList.toggle("dark", theme === "dark")'),
+      "ThemeToggle.jsx must toggle the root dark class from the resolved theme",
+    );
+    assert.ok(themeSrc.includes('addEventListener("storage"'), "ThemeToggle.jsx must listen for cross-tab storage events");
+    assert.ok(
+      themeSrc.includes("prefers-color-scheme"),
+      "ThemeToggle.jsx must listen for prefers-color-scheme changes",
+    );
+    assert.ok(themeSrc.includes("useEffect"), "ThemeToggle.jsx must sync the root class when the resolved theme changes");
+  });
 });
 
 describe("projects and experience schema", () => {
@@ -222,7 +303,14 @@ describe("projects and experience schema", () => {
 
 describe("env example and layout hygiene", () => {
   it("declares every NEXT_PUBLIC_* variable used in app/ inside .env.local.example", () => {
+    const gitignore = fs.readFileSync(path.join(rootDir, ".gitignore"), "utf8");
+    assert.match(
+      gitignore,
+      /^\.env\*\s*\n!\.env\.local\.example\s*$/m,
+      ".gitignore must un-ignore .env.local.example immediately after .env*",
+    );
     const envExample = fs.readFileSync(path.join(rootDir, ".env.local.example"), "utf8");
+    assert.match(envExample, /^\s*NEXT_PUBLIC_WEB3FORMS_KEY\s*=/m);
     const declaredVars = new Set(
       [...envExample.matchAll(/^\s*(NEXT_PUBLIC_[A-Z0-9_]+)\s*=/gm)].map((m) => m[1]),
     );
@@ -323,6 +411,11 @@ describe("codebase structure", () => {
       !fs.existsSync(path.join(rootDir, "package-lock.json")),
       "package-lock.json should not coexist with bun.lock",
     );
+  });
+
+  it("pins eslint to an exact version in package.json", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
+    assert.match(pkg.devDependencies.eslint, /^\d+\.\d+\.\d+$/);
   });
 
   it("references every static asset in public/ from app/", () => {

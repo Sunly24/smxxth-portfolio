@@ -53,7 +53,7 @@ export default function Navbar() {
             width={140}
             height={55}
             className="h-8 w-auto object-contain object-left sm:h-9"
-            priority
+            preload
           />
         </a>
 
