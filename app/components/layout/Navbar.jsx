@@ -143,7 +143,7 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b transition-all ${
+      className={`sticky top-0 z-40 flex max-h-dvh flex-col border-b transition-all ${
         headerSolid
           ? "border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md"
           : "border-transparent bg-transparent"
@@ -208,7 +208,7 @@ export default function Navbar() {
         id={menuId}
         aria-label="Page sections"
         hidden={!menuOpen}
-        className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto overflow-x-clip border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-clip border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
       >
         <ul className="m-0 flex min-w-0 list-none flex-col gap-1 p-0">
           {navLinks.map((link) => (

@@ -258,6 +258,44 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
       sessionId,
     );
 
+    if (width === 320 && font === "200%") {
+      await cdp.send(
+        "Runtime.evaluate",
+        {
+          expression: `document.querySelector('button[aria-label="Open menu"]').click()`,
+        },
+        sessionId,
+      );
+      await sleep(250);
+      const menuCheck = await cdp.send(
+        "Runtime.evaluate",
+        {
+          returnByValue: true,
+          expression: `(() => {
+            const button = document.querySelector('button[aria-controls]');
+            const panel = document.getElementById(button.getAttribute("aria-controls"));
+            panel.scrollTop = panel.scrollHeight;
+            const socials = [...panel.querySelectorAll("a[aria-label]")].map((link) => {
+              const rect = link.getBoundingClientRect();
+              return {
+                label: link.getAttribute("aria-label"),
+                top: rect.top,
+                bottom: rect.bottom,
+              };
+            });
+            return {
+              expanded: button.getAttribute("aria-expanded"),
+              panelBottom: panel.getBoundingClientRect().bottom,
+              viewportHeight: window.innerHeight,
+              socials,
+            };
+          })()`,
+        },
+        sessionId,
+      );
+      result.value.menuPanel = menuCheck.result.value;
+    }
+
     return result.value;
   } finally {
     await cdp.send("Target.closeTarget", { targetId }).catch(() => {});
@@ -322,6 +360,20 @@ try {
           metrics.menu.left >= 0 && metrics.menu.right <= metrics.clientWidth + 0.5,
           `${label}: menu button must be fully visible, right edge ${metrics.menu.right} vs clientWidth ${metrics.clientWidth}`,
         );
+      }
+
+      if (metrics.menuPanel) {
+        assert.equal(metrics.menuPanel.expanded, "true", `${label}: mobile menu must open`);
+        assert.ok(
+          metrics.menuPanel.panelBottom <= metrics.menuPanel.viewportHeight + 0.5,
+          `${label}: open mobile menu must stay inside the viewport`,
+        );
+        for (const social of metrics.menuPanel.socials) {
+          assert.ok(
+            social.top >= 0 && social.bottom <= metrics.menuPanel.viewportHeight + 0.5,
+            `${label}: ${social.label} must be reachable after scrolling the open menu`,
+          );
+        }
       }
     }
   });

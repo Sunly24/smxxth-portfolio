@@ -519,6 +519,12 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(navbarSrc.includes("overflow-y-auto"), "Navbar.jsx mobile menu must scroll on short screens");
     assert.ok(navbarSrc.includes("flex-wrap"), "Navbar.jsx must wrap controls when large text no longer fits");
     assert.ok(navbarSrc.includes("min-w-0"), "Navbar.jsx must allow the header row to shrink within the viewport");
+    assert.ok(navbarSrc.includes("max-h-dvh"), "Navbar.jsx must keep the open mobile menu inside the viewport when the header wraps");
+    assert.equal(
+      navbarSrc.includes("100dvh-4.5rem"),
+      false,
+      "Navbar.jsx must not size the mobile menu from a fixed header height",
+    );
   });
 
   it("keeps the contact email, about cards, and background canvas from forcing horizontal overflow", () => {
