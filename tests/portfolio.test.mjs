@@ -289,11 +289,18 @@ describe("projects and experience schema", () => {
           isNonEmptyString(position),
           `Missing ${breakpoint} imagePosition for "${project.title}"`,
         );
-        assert.match(
+      assert.match(
+        position,
+        /^(?:left|center|right|\d+(?:\.\d+)?%)\s+(?:top|center|bottom|\d+(?:\.\d+)?%)$/,
+        `Invalid ${breakpoint} imagePosition for "${project.title}": ${position}`,
+      );
+      if (project.title === "JONGBAN-STORE" && breakpoint === "mobile") {
+        assert.equal(
           position,
-          /^(?:left|center|right|\d+(?:\.\d+)?%)\s+(?:top|center|bottom|\d+(?:\.\d+)?%)$/,
-          `Invalid ${breakpoint} imagePosition for "${project.title}": ${position}`,
+          "28% 22%",
+          "JONGBAN-STORE mobile crop must shift right far enough to show the whole bag",
         );
+      }
       }
       if (project.imageZoom) {
         for (const breakpoint of ["mobile", "tablet", "desktop"]) {
@@ -575,7 +582,7 @@ describe("navbar, portrait, and gallery UI", () => {
     );
     assert.match(
       src,
-      /className="upclose-art-frame relative w-full overflow-hidden"/,
+      /className="upclose-art-frame relative w-full overflow-hidden[^"]*"/,
       "UpClose.jsx must give gallery art its own frame so the card can grow with the copy",
     );
     assert.match(
@@ -614,8 +621,54 @@ describe("navbar, portrait, and gallery UI", () => {
       "UpClose.jsx must render the positioned gallery image",
     );
     assert.match(
+      src,
+      /className="upclose-card[^"]*self-stretch[^"]*"/,
+      "UpClose.jsx gallery cards must fill the stretched row height",
+    );
+    assert.equal(
+      /className="upclose-card[^"]*\boverflow-hidden\b/.test(src),
+      false,
+      "UpClose.jsx gallery cards must not clip copy with overflow-hidden",
+    );
+    assert.equal(
+      /className="upclose-card[^"]*(?:\bh-\[|\bmax-h-|\bh-screen\b)/.test(src),
+      false,
+      "UpClose.jsx gallery cards must not use a fixed height or max-height",
+    );
+    const cardRule = css.match(/\.upclose-card\s*\{[^}]*\}/);
+    assert.equal(
+      cardRule ? /(?:^|[^-])(?:max-)?height\s*:/.test(cardRule[0]) : false,
+      false,
+      "gallery cards must not set a fixed height or max-height",
+    );
+    assert.match(
+      src,
+      /upclose-track flex items-stretch/,
+      "UpClose.jsx must stretch gallery cards in a row to the same height",
+    );
+    assert.match(
+      src,
+      /<h3 className="[^"]*break-words[^"]*"/,
+      "UpClose.jsx gallery titles must wrap instead of running into the card padding",
+    );
+    assert.match(
+      src,
+      /var\(--upclose-pos-mobile,\s*50%\s+50%\)/,
+      "UpClose.jsx must fall back when the mobile image position is missing",
+    );
+    assert.match(
+      src,
+      /var\(--upclose-pos-tablet,\s*50%\s+50%\)/,
+      "UpClose.jsx must fall back when the tablet image position is missing",
+    );
+    assert.match(
+      src,
+      /var\(--upclose-pos-desktop,\s*50%\s+50%\)/,
+      "UpClose.jsx must fall back when the desktop image position is missing",
+    );
+    assert.match(
       css,
-      /\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-mobile\)/,
+      /\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-mobile,\s*50%\s+50%\)/,
       "gallery art must use the mobile image position",
     );
     assert.match(
@@ -625,12 +678,12 @@ describe("navbar, portrait, and gallery UI", () => {
     );
     assert.match(
       css,
-      /@media\s*\(min-width:\s*640px\)\s*\{[\s\S]*?\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-tablet\)/,
+      /@media\s*\(min-width:\s*640px\)\s*\{[\s\S]*?\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-tablet,\s*50%\s+50%\)/,
       "gallery art must use the tablet image position from 640px",
     );
     assert.match(
       css,
-      /@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*?\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-desktop\)/,
+      /@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*?\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-desktop,\s*50%\s+50%\)/,
       "gallery art must use the desktop image position from 1024px",
     );
     assert.match(
@@ -650,7 +703,7 @@ describe("navbar, portrait, and gallery UI", () => {
     );
     assert.match(
       css,
-      /@media\s*\(min-width:\s*1000px\)\s*\{[\s\S]*?\[data-project="REXFORM"\]\s*\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-desktop\)/,
+      /@media\s*\(min-width:\s*1000px\)\s*\{[\s\S]*?\[data-project="REXFORM"\]\s*\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-desktop,\s*50%\s+50%\)/,
       "wide tablet Rexform cards must use the desktop crop so the buttons stay above the fade",
     );
     assert.match(

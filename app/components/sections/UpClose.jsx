@@ -108,11 +108,11 @@ function ProjectSlide({ project, index, active, duplicate, onCardClick }) {
       onClick={(event) => onCardClick(event)}
       onDragStart={(event) => event.preventDefault()}
       data-project={project.label}
-      className="upclose-card group relative flex w-[82vw] max-w-[920px] shrink-0 flex-col overflow-hidden rounded-2xl text-left sm:rounded-3xl"
+      className="upclose-card group relative flex w-[82vw] max-w-[920px] shrink-0 flex-col self-stretch rounded-2xl text-left sm:rounded-3xl"
       style={{
-        "--upclose-pos-mobile": project.imagePosition.mobile,
-        "--upclose-pos-tablet": project.imagePosition.tablet,
-        "--upclose-pos-desktop": project.imagePosition.desktop,
+        "--upclose-pos-mobile": project.imagePosition.mobile ?? "var(--upclose-pos-mobile, 50% 50%)",
+        "--upclose-pos-tablet": project.imagePosition.tablet ?? "var(--upclose-pos-tablet, 50% 50%)",
+        "--upclose-pos-desktop": project.imagePosition.desktop ?? "var(--upclose-pos-desktop, 50% 50%)",
         "--upclose-zoom-mobile": project.imageZoom?.mobile ?? "1",
         "--upclose-zoom-tablet": project.imageZoom?.tablet ?? "1",
         "--upclose-zoom-desktop": project.imageZoom?.desktop ?? "1",
@@ -121,7 +121,7 @@ function ProjectSlide({ project, index, active, duplicate, onCardClick }) {
         "--upclose-origin-desktop": project.imageOrigin?.desktop ?? "50% 50%",
       }}
     >
-      <div className="upclose-art-frame relative w-full overflow-hidden">
+      <div className="upclose-art-frame relative w-full overflow-hidden rounded-t-2xl sm:rounded-t-3xl">
         <div className="upclose-art-zoom absolute inset-0">
           <Image
             src={project.image}
@@ -133,19 +133,21 @@ function ProjectSlide({ project, index, active, duplicate, onCardClick }) {
           />
         </div>
       </div>
-      <div className="upclose-glass relative -mt-5 px-5 pt-6 pb-3 sm:px-8 sm:pt-7 sm:pb-4 md:px-10">
+      <div className="upclose-glass relative -mt-5 flex flex-1 flex-col rounded-b-2xl px-5 pt-6 pb-3 sm:rounded-b-3xl sm:px-8 sm:pt-7 sm:pb-4 md:px-10">
         <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#0a0a0a] sm:text-xs">
           ({String((index % projects.length) + 1).padStart(2, "0")}) {project.tag}
         </p>
-        <h3 className="mt-1 max-w-lg text-xl font-bold tracking-tight text-[#0a0a0a] sm:text-3xl md:text-4xl">
+        <h3 className="mt-1 max-w-lg break-words text-xl font-bold tracking-tight text-[#0a0a0a] sm:text-3xl md:text-4xl">
           {project.title}
         </h3>
         <p className="mt-1.5 line-clamp-2 max-w-md text-sm leading-snug text-[#0a0a0a] sm:mt-2 sm:line-clamp-none sm:text-base">
           {project.description}
         </p>
-        <span className="mt-2.5 inline-flex w-fit items-center gap-2 rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition group-hover:bg-black/85 sm:mt-3 sm:px-5">
-          View project
-          <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
+        <span className="mt-auto inline-flex w-fit items-center gap-2 pt-2.5 sm:pt-3">
+          <span className="inline-flex items-center gap-2 rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition group-hover:bg-black/85 sm:px-5">
+            View project
+            <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
+          </span>
         </span>
       </div>
     </a>
@@ -670,7 +672,7 @@ export default function UpClose() {
       </div>
       <div
         ref={trackRef}
-        className={`upclose-track flex items-start gap-4 overflow-x-hidden px-[9vw] pb-2 sm:gap-6 ${
+        className={`upclose-track flex items-stretch gap-4 overflow-x-hidden px-[9vw] pb-2 sm:gap-6 ${
           dragging ? "is-dragging" : ""
         }`}
       >

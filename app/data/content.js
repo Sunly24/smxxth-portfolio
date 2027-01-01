@@ -221,7 +221,7 @@ export const projects = [
     link: "https://gitlab.com/sonlychao169/phone_shop",
     image: "/work-4.png",
     imagePosition: {
-      mobile: "50% 22%",
+      mobile: "28% 22%",
       tablet: "48% 0%",
       desktop: "50% 22%",
     },

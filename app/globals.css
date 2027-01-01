@@ -149,10 +149,10 @@ body {
 }
 
 .upclose-art {
-  object-position: var(--upclose-pos-mobile);
+  object-position: var(--upclose-pos-mobile, 50% 50%);
 }
 
-/* At 320 the centered mobile crop cuts the JONGBAN bag. 390 still uses 50% 22%. */
+/* At 320 the mobile crop still needs a further left shift so the JONGBAN bag stays whole. */
 @media (max-width: 359px) {
   [data-project="JONGBAN"] .upclose-art {
     object-position: 18% 22%;
@@ -170,7 +170,7 @@ body {
   }
 
   .upclose-art {
-    object-position: var(--upclose-pos-tablet);
+    object-position: var(--upclose-pos-tablet, 50% 50%);
   }
 }
 
@@ -187,7 +187,7 @@ body {
    in the fade. The desktop crop keeps the full headline and both buttons. */
 @media (min-width: 1000px) {
   [data-project="REXFORM"] .upclose-art {
-    object-position: var(--upclose-pos-desktop);
+    object-position: var(--upclose-pos-desktop, 50% 50%);
   }
 }
 
@@ -202,7 +202,7 @@ body {
   }
 
   .upclose-art {
-    object-position: var(--upclose-pos-desktop);
+    object-position: var(--upclose-pos-desktop, 50% 50%);
   }
 }
 
