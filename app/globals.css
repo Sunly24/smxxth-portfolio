@@ -138,7 +138,7 @@ body {
 }
 
 /* Light scrim: project art stays sharp, copy stays WCAG AA without blur.
-   The top 28px fade into a near-solid tint so screenshot lettering cannot
+   The top 20px fade into a near-solid tint so screenshot lettering cannot
    run through the card copy, while the art above the panel stays sharp. */
 .upclose-glass {
   color: #0a0a0a;
@@ -146,7 +146,7 @@ body {
     linear-gradient(
       180deg,
       rgba(255, 255, 255, 0) 0px,
-      rgba(255, 255, 255, 0.99) 28px,
+      rgba(255, 255, 255, 0.99) 20px,
       rgba(255, 255, 255, 0.99) 100%
     );
 }

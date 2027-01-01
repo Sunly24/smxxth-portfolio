@@ -279,6 +279,10 @@ describe("projects and experience schema", () => {
         );
       }
       assert.ok(isNonEmptyString(project.description), `Missing description for "${project.title}"`);
+      assert.ok(
+        isNonEmptyString(project.imagePosition),
+        `Missing imagePosition for "${project.title}"`,
+      );
       assert.ok(isNonEmptyString(project.tag), `Missing tag for "${project.title}"`);
       assert.ok(isNonEmptyString(project.label), `Missing label for "${project.title}"`);
       assert.ok(
@@ -502,7 +506,7 @@ describe("navbar, portrait, and gallery UI", () => {
     );
     assert.match(
       src,
-      /leading-relaxed text-\[#0a0a0a\]/,
+      /leading-snug text-\[#0a0a0a\]/,
       "UpClose.jsx gallery description must use dark text on the light scrim",
     );
     assert.equal(
@@ -529,8 +533,18 @@ describe("navbar, portrait, and gallery UI", () => {
     );
     assert.match(
       src,
-      /pt-8/,
+      /pt-6/,
       "UpClose.jsx must keep gallery copy below the faded top of the panel",
+    );
+    assert.match(
+      src,
+      /line-clamp-2/,
+      "UpClose.jsx must clamp gallery descriptions so the copy panel stays compact",
+    );
+    assert.match(
+      src,
+      /min-h-\[420px\]/,
+      "UpClose.jsx must keep mobile gallery cards tall enough for the art above the panel",
     );
     assert.match(
       glassBlock[0],
@@ -539,7 +553,7 @@ describe("navbar, portrait, and gallery UI", () => {
     );
     assert.match(
       glassBlock[0],
-      /rgba\(\s*255,\s*255,\s*255,\s*0\.99\s*\)\s*28px/,
+      /rgba\(\s*255,\s*255,\s*255,\s*0\.99\s*\)\s*20px/,
       "gallery copy panel must reach a 0.99 tint before the card copy starts",
     );
     assert.match(
