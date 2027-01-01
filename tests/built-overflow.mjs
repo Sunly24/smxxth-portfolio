@@ -9,15 +9,18 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const CASES = [];
-for (const width of [320, 390, 768, 1024]) {
-  for (const font of ["100%", "200%"]) {
-    for (const theme of ["light", "dark"]) {
-      CASES.push({
-        width,
-        height: width === 320 ? 568 : 800,
-        font,
-        theme,
-      });
+for (const route of ["/", "/missing-overflow-route"]) {
+  for (const width of [320, 390, 768, 1024]) {
+    for (const font of ["100%", "200%"]) {
+      for (const theme of ["light", "dark"]) {
+        CASES.push({
+          route,
+          width,
+          height: width === 320 ? 568 : 800,
+          font,
+          theme,
+        });
+      }
     }
   }
 }
@@ -69,30 +72,20 @@ async function getFreePort() {
   });
 }
 
-async function waitForHttp(url, tries = 80) {
-  for (let i = 0; i < tries; i += 1) {
+async function waitFor(check, { timeoutMs = 15000, intervalMs = 100, label = "condition" } = {}) {
+  const start = Date.now();
+  let lastError;
+  while (Date.now() - start < timeoutMs) {
     try {
-      const response = await fetch(url);
-      if (response.ok) return;
-    } catch {
-      // Server is still starting.
+      const value = await check();
+      if (value) return value;
+    } catch (error) {
+      lastError = error;
     }
-    await sleep(250);
+    await sleep(intervalMs);
   }
-  throw new Error(`Timed out waiting for ${url}`);
-}
-
-async function waitForJson(url, tries = 50) {
-  for (let i = 0; i < tries; i += 1) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) return await response.json();
-    } catch {
-      // Debugger is still starting.
-    }
-    await sleep(100);
-  }
-  throw new Error(`Timed out waiting for ${url}`);
+  const suffix = lastError ? `: ${lastError.message || lastError}` : "";
+  throw new Error(`Timed out waiting for ${label}${suffix}`);
 }
 
 class Cdp {
@@ -140,9 +133,26 @@ function stopProcess(child) {
   }
 }
 
+async function evaluate(cdp, sessionId, expression) {
+  const { result, exceptionDetails } = await cdp.send(
+    "Runtime.evaluate",
+    { returnByValue: true, expression },
+    sessionId,
+  );
+  if (exceptionDetails) {
+    throw new Error(exceptionDetails.text || "Runtime.evaluate failed");
+  }
+  return result.value;
+}
+
+async function waitForEval(cdp, sessionId, expression, label) {
+  return waitFor(async () => evaluate(cdp, sessionId, expression), { label });
+}
+
 async function withChrome(chromePath, fn) {
   const debugPort = await getFreePort();
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "chrome-overflow-"));
+  let chromeLog = "";
   const chrome = spawn(
     chromePath,
     [
@@ -150,22 +160,51 @@ async function withChrome(chromePath, fn) {
       "--disable-gpu",
       "--no-sandbox",
       "--disable-dev-shm-usage",
+      "--no-first-run",
+      "--disable-extensions",
+      "--remote-debugging-address=127.0.0.1",
       `--remote-debugging-port=${debugPort}`,
       `--user-data-dir=${userDataDir}`,
       "about:blank",
     ],
-    { stdio: "ignore", detached: true },
+    { stdio: ["ignore", "pipe", "pipe"], detached: true },
   );
+  chrome.stdout?.on("data", (chunk) => {
+    chromeLog += chunk;
+  });
+  chrome.stderr?.on("data", (chunk) => {
+    chromeLog += chunk;
+  });
 
   let ws;
   try {
-    const version = await waitForJson(`http://127.0.0.1:${debugPort}/json/version`);
+    const version = await waitFor(
+      async () => {
+        if (chrome.exitCode !== null) {
+          throw new Error(`Chrome exited with ${chrome.exitCode}: ${chromeLog}`);
+        }
+        const response = await fetch(`http://127.0.0.1:${debugPort}/json/version`);
+        if (!response.ok) return null;
+        return response.json();
+      },
+      { timeoutMs: 30000, label: `Chrome debugger on port ${debugPort}` },
+    );
     ws = new WebSocket(version.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
-      ws.addEventListener("open", resolve);
-      ws.addEventListener("error", reject);
+      const timer = setTimeout(() => reject(new Error("Timed out opening the Chrome debugger socket")), 15000);
+      ws.addEventListener("open", () => {
+        clearTimeout(timer);
+        resolve();
+      });
+      ws.addEventListener("error", (event) => {
+        clearTimeout(timer);
+        reject(event.error || new Error("Chrome debugger socket failed"));
+      });
     });
     return await fn(new Cdp(ws));
+  } catch (error) {
+    if (chromeLog) console.error(chromeLog);
+    throw error;
   } finally {
     try {
       ws?.close();
@@ -214,99 +253,106 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
       sessionId,
     );
     await cdp.send("Page.navigate", { url: pageUrl }, sessionId);
-    await sleep(1200);
-    await cdp.send(
-      "Runtime.evaluate",
-      {
-        expression: `
-          document.documentElement.style.fontSize = ${JSON.stringify(font)};
-          document.documentElement.style.setProperty("font-size", ${JSON.stringify(font)}, "important");
-          document.documentElement.classList.toggle("dark", ${JSON.stringify(theme === "dark")});
-        `,
-      },
+    await waitForEval(
+      cdp,
       sessionId,
+      `document.readyState === "complete" && !!document.querySelector("header")`,
+      `page load for ${pageUrl}`,
     );
-    await sleep(400);
+    await evaluate(
+      cdp,
+      sessionId,
+      `
+        document.documentElement.style.fontSize = ${JSON.stringify(font)};
+        document.documentElement.style.setProperty("font-size", ${JSON.stringify(font)}, "important");
+        document.documentElement.classList.toggle("dark", ${JSON.stringify(theme === "dark")});
+        true;
+      `,
+    );
+    const expectedFont = font === "200%" ? "32px" : "16px";
+    await waitForEval(
+      cdp,
+      sessionId,
+      `getComputedStyle(document.documentElement).fontSize === ${JSON.stringify(expectedFont)}`,
+      `root font ${expectedFont}`,
+    );
 
-    const { result } = await cdp.send(
-      "Runtime.evaluate",
-      {
-        returnByValue: true,
-        expression: `(() => {
-          const html = document.documentElement;
-          const theme = document.querySelector('button[aria-label*="theme" i], button[aria-label*="mode" i]');
-          const menu = document.querySelector('button[aria-label="Open menu"], button[aria-label="Close menu"]');
-          const box = (el) => {
-            if (!el) return null;
-            const rect = el.getBoundingClientRect();
-            return {
-              left: rect.left,
-              right: rect.right,
-              width: rect.width,
-              height: rect.height,
-            };
-          };
+    const metrics = await evaluate(
+      cdp,
+      sessionId,
+      `(() => {
+        const html = document.documentElement;
+        const theme = document.querySelector('button[aria-label*="theme" i], button[aria-label*="mode" i]');
+        const menu = document.querySelector('button[aria-label="Open menu"], button[aria-label="Close menu"]');
+        const box = (el) => {
+          if (!el) return null;
+          const rect = el.getBoundingClientRect();
           return {
-            fontSize: getComputedStyle(html).fontSize,
-            scrollWidth: html.scrollWidth,
-            clientWidth: html.clientWidth,
-            theme: box(theme),
-            menu: box(menu),
+            left: rect.left,
+            right: rect.right,
+            width: rect.width,
+            height: rect.height,
+          };
+        };
+        return {
+          fontSize: getComputedStyle(html).fontSize,
+          scrollWidth: html.scrollWidth,
+          clientWidth: html.clientWidth,
+          theme: box(theme),
+          menu: box(menu),
+        };
+      })()`,
+    );
+
+    if (width < 768 && font === "200%") {
+      await evaluate(cdp, sessionId, `document.querySelector('button[aria-label="Open menu"]').click(); true;`);
+      await waitForEval(
+        cdp,
+        sessionId,
+        `document.querySelector('button[aria-label="Close menu"]')?.getAttribute("aria-expanded") === "true"`,
+        "mobile menu to open",
+      );
+      metrics.menuPanel = await evaluate(
+        cdp,
+        sessionId,
+        `(() => {
+          const button = document.querySelector('button[aria-controls]');
+          const panel = document.getElementById(button.getAttribute("aria-controls"));
+          const items = [...panel.querySelectorAll("a")].map((link) => {
+            link.scrollIntoView({ block: "nearest" });
+            const rect = link.getBoundingClientRect();
+            const panelRect = panel.getBoundingClientRect();
+            return {
+              text: (link.getAttribute("aria-label") || link.textContent).trim(),
+              top: rect.top,
+              bottom: rect.bottom,
+              visible: rect.top >= panelRect.top - 0.5 && rect.bottom <= window.innerHeight + 0.5 && rect.height > 0,
+            };
+          });
+          panel.scrollTop = panel.scrollHeight;
+          const last = items.at(-1);
+          return {
+            expanded: button.getAttribute("aria-expanded"),
+            panelBottom: panel.getBoundingClientRect().bottom,
+            viewportHeight: window.innerHeight,
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
+            headerHeight: document.querySelector("header").getBoundingClientRect().height,
+            items,
+            last,
           };
         })()`,
-      },
-      sessionId,
-    );
-
-    if (width === 320 && font === "200%") {
-      await cdp.send(
-        "Runtime.evaluate",
-        {
-          expression: `document.querySelector('button[aria-label="Open menu"]').click()`,
-        },
-        sessionId,
       );
-      await sleep(250);
-      const menuCheck = await cdp.send(
-        "Runtime.evaluate",
-        {
-          returnByValue: true,
-          expression: `(() => {
-            const button = document.querySelector('button[aria-controls]');
-            const panel = document.getElementById(button.getAttribute("aria-controls"));
-            panel.scrollTop = panel.scrollHeight;
-            const socials = [...panel.querySelectorAll("a[aria-label]")].map((link) => {
-              const rect = link.getBoundingClientRect();
-              return {
-                label: link.getAttribute("aria-label"),
-                top: rect.top,
-                bottom: rect.bottom,
-              };
-            });
-            return {
-              expanded: button.getAttribute("aria-expanded"),
-              panelBottom: panel.getBoundingClientRect().bottom,
-              viewportHeight: window.innerHeight,
-              socials,
-            };
-          })()`,
-        },
-        sessionId,
-      );
-      result.value.menuPanel = menuCheck.result.value;
     }
 
-    return result.value;
+    return metrics;
   } finally {
     await cdp.send("Target.closeTarget", { targetId }).catch(() => {});
   }
 }
 
 const chromePath = findChrome();
-assert.ok(
-  chromePath,
-  "A Chrome/Chromium binary is required for the built overflow check",
-);
+assert.ok(chromePath, "A Chrome/Chromium binary is required for the built overflow check");
 
 assert.ok(
   fs.existsSync(path.join(rootDir, ".next", "BUILD_ID")),
@@ -315,20 +361,35 @@ assert.ok(
 
 const appPort = await getFreePort();
 const nextBin = path.join(rootDir, "node_modules", ".bin", "next");
+let serverLog = "";
 const server = spawn(nextBin, ["start", "--port", String(appPort), "--hostname", "127.0.0.1"], {
   cwd: rootDir,
-  stdio: "ignore",
+  stdio: ["ignore", "pipe", "pipe"],
   detached: true,
+});
+server.stdout?.on("data", (chunk) => {
+  serverLog += chunk;
+});
+server.stderr?.on("data", (chunk) => {
+  serverLog += chunk;
 });
 
 try {
-  const pageUrl = `http://127.0.0.1:${appPort}/`;
-  await waitForHttp(pageUrl);
+  const origin = `http://127.0.0.1:${appPort}`;
+  await waitFor(
+    async () => {
+      const response = await fetch(`${origin}/`);
+      return response.ok;
+    },
+    { timeoutMs: 20000, intervalMs: 250, label: `production server at ${origin}` },
+  );
+
   await withChrome(chromePath, async (cdp) => {
     for (const testCase of CASES) {
+      const pageUrl = `${origin}${testCase.route}`;
       const metrics = await measureOverflow(cdp, { pageUrl, ...testCase });
       const expectedFont = testCase.font === "200%" ? "32px" : "16px";
-      const label = `${testCase.width}px ${testCase.font} ${testCase.theme}`;
+      const label = `${testCase.route} ${testCase.width}px ${testCase.font} ${testCase.theme}`;
 
       assert.equal(
         metrics.fontSize,
@@ -364,19 +425,29 @@ try {
 
       if (metrics.menuPanel) {
         assert.equal(metrics.menuPanel.expanded, "true", `${label}: mobile menu must open`);
+        assert.equal(
+          metrics.menuPanel.scrollWidth,
+          metrics.menuPanel.clientWidth,
+          `${label}: open mobile menu must not cause sideways overflow`,
+        );
         assert.ok(
           metrics.menuPanel.panelBottom <= metrics.menuPanel.viewportHeight + 0.5,
-          `${label}: open mobile menu must stay inside the viewport`,
+          `${label}: open mobile menu bottom ${metrics.menuPanel.panelBottom} must be within viewport height ${metrics.menuPanel.viewportHeight}`,
         );
-        for (const social of metrics.menuPanel.socials) {
+        for (const item of metrics.menuPanel.items) {
           assert.ok(
-            social.top >= 0 && social.bottom <= metrics.menuPanel.viewportHeight + 0.5,
-            `${label}: ${social.label} must be reachable after scrolling the open menu`,
+            item.visible,
+            `${label}: menu item "${item.text}" must be fully visible after scrolling the open menu`,
           );
         }
       }
     }
   });
+} catch (error) {
+  if (serverLog) {
+    console.error("Production server output:\n" + serverLog);
+  }
+  throw error;
 } finally {
   stopProcess(server);
 }

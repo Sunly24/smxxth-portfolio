@@ -85,7 +85,11 @@ export default function Contact() {
         className="mt-5 inline-flex max-w-full items-center gap-2 text-sm font-medium text-[var(--fg)] transition-opacity hover:opacity-60"
       >
         <Mail className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-        <span className="min-w-0 [overflow-wrap:anywhere] break-all">{profile.email}</span>
+        <span className="min-w-0">
+          {profile.email.split("@")[0]}
+          <wbr />
+          @{profile.email.split("@").slice(1).join("@")}
+        </span>
       </a>
 
       <form ref={formRef} onSubmit={onSubmit} className="mx-auto mt-10 max-w-xl">

@@ -165,6 +165,7 @@ export default function UpClose() {
   // Only the centered slide is in the tab order. Duplicate copies and the
   // offscreen slides stay out, so Tab cannot scroll the track away from indexRef.
   const [activeIndex, setActiveIndex] = useState(projects.length);
+  const [layoutWidth, setLayoutWidth] = useState(null);
 
   const loopedProjects = Array.from({ length: LOOP_COPIES }, () => projects).flat();
 
@@ -174,6 +175,13 @@ export default function UpClose() {
     sync();
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useIsoLayoutEffect(() => {
+    const update = () => setLayoutWidth(document.documentElement.clientWidth);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
   }, []);
 
   useEffect(() => {
@@ -647,7 +655,8 @@ export default function UpClose() {
   return (
     <section
       aria-label="Project gallery"
-      className="relative my-12 w-screen max-w-[100vw] left-1/2 -translate-x-1/2"
+      className="relative my-12 max-w-full left-1/2 -translate-x-1/2"
+      style={layoutWidth ? { width: layoutWidth } : { width: "100%" }}
     >
       <div className="mx-auto mb-4 flex max-w-5xl justify-end px-6 sm:px-8">
         <button

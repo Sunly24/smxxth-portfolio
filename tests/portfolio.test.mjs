@@ -533,13 +533,17 @@ describe("navbar, portrait, and gallery UI", () => {
     const plumSrc = fs.readFileSync(path.join(componentsDir, "effects", "PlumBackground.jsx"), "utf8");
     const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
 
-    assert.ok(
-      contactSrc.includes("overflow-wrap:anywhere") || contactSrc.includes("break-all"),
-      "Contact.jsx email address must wrap or break instead of overflowing the viewport",
-    );
+    assert.ok(contactSrc.includes("<wbr"), "Contact.jsx email address must be allowed to break at the @");
+    assert.equal(contactSrc.includes("break-all"), false, "Contact.jsx email address must not break mid-word with break-all");
     assert.ok(contactSrc.includes("max-w-full"), "Contact.jsx email link must stay within the viewport width");
+    assert.ok(contactSrc.includes("mailto:"), "Contact.jsx must keep the mailto link");
     assert.ok(aboutSrc.includes("min-w-0"), "About.jsx Skills and Additional Information cards must be allowed to shrink");
-    assert.ok(aboutSrc.includes("break-words"), "About.jsx card headings and values must wrap long text");
+    assert.ok(aboutSrc.includes("Additional Information"), "About.jsx must keep the Additional Information heading");
+    assert.equal(
+      /Additional Information[\s\S]{0,40}break-words/.test(aboutSrc) || aboutSrc.includes('break-words">Additional Information'),
+      false,
+      "About.jsx Additional Information heading must wrap between words",
+    );
     assert.ok(
       plumSrc.includes("document.documentElement.clientWidth"),
       "PlumBackground.jsx must size the canvas to the layout viewport width",
@@ -551,8 +555,18 @@ describe("navbar, portrait, and gallery UI", () => {
     );
     assert.match(
       css,
-      /\.tech-chip\s*\{[^}]*max-width:\s*100%/,
-      "skill chips must be allowed to shrink within their card",
+      /\.tech-chip\s*\{[^}]*white-space:\s*nowrap/,
+      "skill chips must keep each label on one line so they wrap as whole chips",
+    );
+    assert.equal(
+      /\.tech-chip\s*\{[^}]*overflow-wrap:\s*anywhere/.test(css) || /\.tech-chip\s*\{[^}]*break-all/.test(css),
+      false,
+      "skill chips must not break labels mid-word",
+    );
+    assert.equal(
+      css.includes("scrollbar-gutter"),
+      false,
+      "globals.css must not reserve a scrollbar gutter that shifts the normal layout",
     );
   });
 

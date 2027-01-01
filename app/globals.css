@@ -39,8 +39,6 @@ html.dark {
 
 html {
   scroll-behavior: smooth;
-  /* Keep 100vw equal to the layout viewport when a classic scrollbar is present. */
-  scrollbar-gutter: stable;
 }
 
 body {
@@ -105,7 +103,7 @@ body {
   line-height: 1.1;
   padding: 0.25rem 0.4rem;
   overflow: visible;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   transition: background 0.15s ease;
 }
 

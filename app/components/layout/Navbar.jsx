@@ -149,7 +149,7 @@ export default function Navbar() {
           : "border-transparent bg-transparent"
       }`}
     >
-      <div className="mx-auto flex max-w-5xl min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3 sm:px-8">
+      <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-[min(1.5rem,24px)] py-[min(0.75rem,12px)] sm:px-[min(2rem,32px)]">
         <Link
           href="/#top"
           className="flex min-w-0 max-w-full shrink items-center text-[var(--fg)]"
@@ -165,7 +165,7 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3.5">
+        <div className="flex shrink-0 items-center gap-2 max-md:ml-auto sm:gap-3.5">
           <div className="hidden items-center gap-3.5 md:flex lg:hidden">
             {profile.socials.map((social) => {
               const Icon = socialIcons[social.label];
@@ -208,7 +208,7 @@ export default function Navbar() {
         id={menuId}
         aria-label="Page sections"
         hidden={!menuOpen}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-clip border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
+        className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-clip border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
       >
         <ul className="m-0 flex min-w-0 list-none flex-col gap-1 p-0">
           {navLinks.map((link) => (

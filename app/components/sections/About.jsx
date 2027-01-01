@@ -17,12 +17,12 @@ export default function About() {
         <div className="min-w-0 max-w-full rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
           <div className="mb-3 flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--fg)]">
             <Code2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-            <span className="min-w-0 break-words">Skills</span>
+            <span className="min-w-0">Skills</span>
           </div>
           <div className="min-w-0 space-y-4">
             {about.skillGroups.map((group) => (
               <div key={group.label} className="min-w-0">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--fg-faint)] break-words">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--fg-faint)]">
                   {group.label}
                 </p>
                 <div className="flex min-w-0 flex-wrap gap-2">
@@ -38,15 +38,15 @@ export default function About() {
         <div className="min-w-0 max-w-full rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
           <div className="mb-3 flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--fg)]">
             <Info className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-            <span className="min-w-0 break-words">Additional Information</span>
+            <span className="min-w-0">Additional Information</span>
           </div>
           <ul className="min-w-0 space-y-3">
             {about.additional.map((item) => (
               <li key={item.label} className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-faint)] break-words">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-faint)]">
                   {item.label}
                 </p>
-                <p className="mt-0.5 text-sm text-[var(--fg-muted)] [overflow-wrap:anywhere] break-words">{item.value}</p>
+                <p className="mt-0.5 text-sm text-[var(--fg-muted)]">{item.value}</p>
               </li>
             ))}
           </ul>
