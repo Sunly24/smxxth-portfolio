@@ -15,7 +15,7 @@ export default function About() {
 
       <div className="mt-10 grid min-w-0 gap-6 sm:grid-cols-2">
         <div className="about-card-shell min-w-0">
-        <div className="about-card min-w-0 max-w-full rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] px-[min(1.25rem,20px)] py-5">
+        <div className="about-card h-full min-w-0 max-w-full rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] px-[min(1.25rem,20px)] py-5">
           <div className="about-card-heading mb-3 flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--fg)]">
             <Code2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span className="min-w-0 flex-1">Skills</span>
@@ -38,7 +38,7 @@ export default function About() {
         </div>
 
         <div className="about-card-shell min-w-0">
-        <div className="about-card min-w-0 max-w-full rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] px-[min(1.25rem,20px)] py-5">
+        <div className="about-card h-full min-w-0 max-w-full rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] px-[min(1.25rem,20px)] py-5">
           <div className="about-card-heading mb-3 flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--fg)]">
             <Info className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span className="min-w-0 flex-1">Additional Information</span>

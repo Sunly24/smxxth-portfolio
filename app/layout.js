@@ -46,14 +46,6 @@ const themeInitScript = `
     const dark = stored === "dark" || (!stored && prefersDark);
     if (dark) document.documentElement.classList.add("dark");
   } catch (_) {}
-  const setLayoutWidth = () => {
-    document.documentElement.style.setProperty(
-      "--layout-width",
-      document.documentElement.clientWidth + "px",
-    );
-  };
-  setLayoutWidth();
-  window.addEventListener("resize", setLayoutWidth);
 })();
 `;
 

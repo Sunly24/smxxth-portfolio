@@ -261,6 +261,15 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
       `document.readyState === "complete" && !!document.querySelector("header")`,
       `page load for ${pageUrl}`,
     );
+    const isHome = new URL(pageUrl).pathname === "/";
+    await waitForEval(
+      cdp,
+      sessionId,
+      isHome
+        ? `document.querySelector(".upclose-track")?.dataset.carouselReady === "true"`
+        : `!!document.querySelector("h1")`,
+      `hydration for ${pageUrl}`,
+    );
     await evaluate(
       cdp,
       sessionId,
@@ -358,7 +367,7 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
             const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
             let node;
             while ((node = walker.nextNode())) {
-              const re = /\S+/g;
+              const re = /\\S+/g;
               let match;
               while ((match = re.exec(node.textContent))) {
                 const range = document.createRange();
@@ -475,6 +484,12 @@ async function measureGallery(cdp, { pageUrl, width, theme }) {
       sessionId,
       `document.readyState === "complete" && !!document.querySelector('[aria-label="Project gallery"]')`,
       `gallery load for ${width}px`,
+    );
+    await waitForEval(
+      cdp,
+      sessionId,
+      `document.querySelector(".upclose-track")?.dataset.carouselReady === "true"`,
+      `gallery hydration at ${width}px`,
     );
     await cdp.send(
       "Runtime.evaluate",
