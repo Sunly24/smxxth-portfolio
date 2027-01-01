@@ -137,6 +137,75 @@ body {
   cursor: grabbing;
 }
 
+/* Art window stays tall enough for the copy panel to cover about half the
+   card. The card itself grows with the copy, so large text is not clipped. */
+.upclose-art-frame {
+  height: 300px;
+}
+
+.upclose-art-zoom {
+  transform: scale(var(--upclose-zoom-mobile, 1));
+  transform-origin: var(--upclose-origin-mobile, 50% 50%);
+}
+
+.upclose-art {
+  object-position: var(--upclose-pos-mobile);
+}
+
+/* At 320 the centered mobile crop cuts the JONGBAN bag. 390 still uses 50% 22%. */
+@media (max-width: 359px) {
+  [data-project="JONGBAN"] .upclose-art {
+    object-position: 18% 22%;
+  }
+}
+
+@media (min-width: 640px) {
+  .upclose-art-frame {
+    height: 280px;
+  }
+
+  .upclose-art-zoom {
+    transform: scale(var(--upclose-zoom-tablet, 1));
+    transform-origin: var(--upclose-origin-tablet, 50% 50%);
+  }
+
+  .upclose-art {
+    object-position: var(--upclose-pos-tablet);
+  }
+}
+
+/* Headline framing needs the unzoomed tablet crop. Below this width the
+   Rexform card stays on the streak zoom so no partial words show. */
+@media (min-width: 768px) {
+  .upclose-art-zoom {
+    transform: scale(var(--upclose-zoom-desktop, 1));
+    transform-origin: var(--upclose-origin-desktop, 50% 50%);
+  }
+}
+
+/* Wide tablet cards crop Rexform tightly enough that 78% leaves the buttons
+   in the fade. The desktop crop keeps the full headline and both buttons. */
+@media (min-width: 1000px) {
+  [data-project="REXFORM"] .upclose-art {
+    object-position: var(--upclose-pos-desktop);
+  }
+}
+
+@media (min-width: 1024px) {
+  .upclose-art-frame {
+    height: 300px;
+  }
+
+  /* Taller window so the DERTAM phones and their headlines sit above the fade. */
+  [data-project="DERTAM"] .upclose-art-frame {
+    height: 340px;
+  }
+
+  .upclose-art {
+    object-position: var(--upclose-pos-desktop);
+  }
+}
+
 /* Light scrim: project art stays sharp, copy stays WCAG AA without blur.
    The top 20px fade into a near-solid tint so screenshot lettering cannot
    run through the card copy, while the art above the panel stays sharp. */

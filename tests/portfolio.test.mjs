@@ -280,9 +280,39 @@ describe("projects and experience schema", () => {
       }
       assert.ok(isNonEmptyString(project.description), `Missing description for "${project.title}"`);
       assert.ok(
-        isNonEmptyString(project.imagePosition),
+        project.imagePosition && typeof project.imagePosition === "object",
         `Missing imagePosition for "${project.title}"`,
       );
+      for (const breakpoint of ["mobile", "tablet", "desktop"]) {
+        const position = project.imagePosition[breakpoint];
+        assert.ok(
+          isNonEmptyString(position),
+          `Missing ${breakpoint} imagePosition for "${project.title}"`,
+        );
+        assert.match(
+          position,
+          /^(?:left|center|right|\d+(?:\.\d+)?%)\s+(?:top|center|bottom|\d+(?:\.\d+)?%)$/,
+          `Invalid ${breakpoint} imagePosition for "${project.title}": ${position}`,
+        );
+      }
+      if (project.imageZoom) {
+        for (const breakpoint of ["mobile", "tablet", "desktop"]) {
+          assert.match(
+            String(project.imageZoom[breakpoint] ?? ""),
+            /^\d+(?:\.\d+)?$/,
+            `Invalid ${breakpoint} imageZoom for "${project.title}"`,
+          );
+        }
+      }
+      if (project.imageOrigin) {
+        for (const breakpoint of ["mobile", "tablet", "desktop"]) {
+          assert.match(
+            String(project.imageOrigin[breakpoint] ?? ""),
+            /^(?:left|center|right|\d+(?:\.\d+)?%)\s+(?:top|center|bottom|\d+(?:\.\d+)?%)$/,
+            `Invalid ${breakpoint} imageOrigin for "${project.title}"`,
+          );
+        }
+      }
       assert.ok(isNonEmptyString(project.tag), `Missing tag for "${project.title}"`);
       assert.ok(isNonEmptyString(project.label), `Missing label for "${project.title}"`);
       assert.ok(
@@ -490,8 +520,10 @@ describe("navbar, portrait, and gallery UI", () => {
   });
 
   it("keeps Up Close gallery art sharp and uses a near-solid scrim instead of blur", () => {
-    const src = fs.readFileSync(path.join(componentsDir, "sections", "UpClose.jsx"), "utf8");
-    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+    const rawSrc = fs.readFileSync(path.join(componentsDir, "sections", "UpClose.jsx"), "utf8");
+    const rawCss = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+    const src = rawSrc.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, "");
     assert.ok(src.includes("upclose-glass"), "UpClose.jsx must place gallery text on a readable panel");
     assert.equal(src.includes("bg-black/90"), false, "UpClose.jsx must not hide the project image behind an opaque black panel");
     assert.match(
@@ -538,13 +570,93 @@ describe("navbar, portrait, and gallery UI", () => {
     );
     assert.match(
       src,
-      /line-clamp-2/,
-      "UpClose.jsx must clamp gallery descriptions so the copy panel stays compact",
+      /className="[^"]*line-clamp-2[^"]*sm:line-clamp-none[^"]*"/,
+      "UpClose.jsx must clamp gallery descriptions only below the small-screen breakpoint",
     );
     assert.match(
       src,
-      /min-h-\[420px\]/,
-      "UpClose.jsx must keep mobile gallery cards tall enough for the art above the panel",
+      /className="upclose-art-frame relative w-full overflow-hidden"/,
+      "UpClose.jsx must give gallery art its own frame so the card can grow with the copy",
+    );
+    assert.match(
+      src,
+      /className="upclose-art-zoom absolute inset-0"/,
+      "UpClose.jsx must wrap gallery art so a streak crop can zoom without moving the copy",
+    );
+    assert.match(
+      src,
+      /"--upclose-zoom-mobile":\s*project\.imageZoom\?\.mobile \?\? "1"/,
+      "UpClose.jsx must pass the mobile image zoom to the card",
+    );
+    assert.match(
+      src,
+      /"--upclose-origin-mobile":\s*project\.imageOrigin\?\.mobile \?\? "50% 50%"/,
+      "UpClose.jsx must pass the mobile image origin to the card",
+    );
+    assert.match(
+      src,
+      /"--upclose-pos-mobile":\s*project\.imagePosition\.mobile/,
+      "UpClose.jsx must pass the mobile image position to the card",
+    );
+    assert.match(
+      src,
+      /"--upclose-pos-tablet":\s*project\.imagePosition\.tablet/,
+      "UpClose.jsx must pass the tablet image position to the card",
+    );
+    assert.match(
+      src,
+      /"--upclose-pos-desktop":\s*project\.imagePosition\.desktop/,
+      "UpClose.jsx must pass the desktop image position to the card",
+    );
+    assert.match(
+      src,
+      /className="upclose-art object-cover/,
+      "UpClose.jsx must render the positioned gallery image",
+    );
+    assert.match(
+      css,
+      /\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-mobile\)/,
+      "gallery art must use the mobile image position",
+    );
+    assert.match(
+      css,
+      /@media\s*\(max-width:\s*359px\)\s*\{[\s\S]*?\[data-project="JONGBAN"\]\s*\.upclose-art\s*\{[^}]*object-position:\s*18%\s+22%/,
+      "narrow phones must keep the full JONGBAN logo in view",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*640px\)\s*\{[\s\S]*?\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-tablet\)/,
+      "gallery art must use the tablet image position from 640px",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*?\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-desktop\)/,
+      "gallery art must use the desktop image position from 1024px",
+    );
+    assert.match(
+      css,
+      /\.upclose-art-frame\s*\{[^}]*height:\s*300px/,
+      "gallery art frame must keep a stable mobile height",
+    );
+    assert.match(
+      css,
+      /\.upclose-art-zoom\s*\{[^}]*transform:\s*scale\(var\(--upclose-zoom-mobile,\s*1\)\)/,
+      "gallery art must use the mobile streak zoom",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*768px\)\s*\{[\s\S]*?\.upclose-art-zoom\s*\{[^}]*transform:\s*scale\(var\(--upclose-zoom-desktop,\s*1\)\)/,
+      "gallery art must drop the streak zoom once the headline crop fits",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*1000px\)\s*\{[\s\S]*?\[data-project="REXFORM"\]\s*\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-desktop\)/,
+      "wide tablet Rexform cards must use the desktop crop so the buttons stay above the fade",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*?\[data-project="DERTAM"\]\s*\.upclose-art-frame\s*\{[^}]*height:\s*340px/,
+      "desktop DERTAM art must be tall enough for the phone headlines to clear the fade",
     );
     assert.match(
       glassBlock[0],
