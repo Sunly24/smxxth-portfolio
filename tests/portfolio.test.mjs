@@ -485,13 +485,36 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(!src.includes("pb-4"), "PortraitRotator.jsx must keep the photo frame flush with the portrait");
   });
 
-  it("keeps Up Close gallery art sharp and uses a light scrim instead of blur", () => {
+  it("keeps Up Close gallery art sharp and uses a near-solid scrim instead of blur", () => {
     const src = fs.readFileSync(path.join(componentsDir, "sections", "UpClose.jsx"), "utf8");
     const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
     assert.ok(src.includes("upclose-glass"), "UpClose.jsx must place gallery text on a readable panel");
     assert.equal(src.includes("bg-black/90"), false, "UpClose.jsx must not hide the project image behind an opaque black panel");
-    assert.ok(src.includes("text-[#0a0a0a]"), "UpClose.jsx gallery copy must use dark text for contrast on the light scrim");
-    assert.ok(css.includes(".upclose-glass"), "globals.css must define the gallery copy panel");
+    assert.match(
+      src,
+      /uppercase tracking-\[0\.18em\] text-\[#0a0a0a\]/,
+      "UpClose.jsx gallery eyebrow must use dark text on the light scrim",
+    );
+    assert.match(
+      src,
+      /font-bold tracking-tight text-\[#0a0a0a\]/,
+      "UpClose.jsx gallery title must use dark text on the light scrim",
+    );
+    assert.match(
+      src,
+      /leading-relaxed text-\[#0a0a0a\]/,
+      "UpClose.jsx gallery description must use dark text on the light scrim",
+    );
+    assert.equal(
+      (src.match(/text-\[#0a0a0a\]/g) || []).length,
+      3,
+      "UpClose.jsx must set dark text on the eyebrow, title, and description",
+    );
+    assert.equal(
+      src.includes("upclose-glass-rexform"),
+      false,
+      "UpClose.jsx must use the same near-solid scrim on every gallery card",
+    );
     const glassBlock = css.match(/\.upclose-glass\s*\{[\s\S]*?\n\}/);
     assert.ok(glassBlock, "globals.css must include a .upclose-glass rule");
     assert.equal(
@@ -505,9 +528,41 @@ describe("navbar, portrait, and gallery UI", () => {
       "globals.css must not blur gallery art behind the copy",
     );
     assert.match(
+      src,
+      /pt-8/,
+      "UpClose.jsx must keep gallery copy below the faded top of the panel",
+    );
+    assert.match(
       glassBlock[0],
-      /rgba\(\s*255,\s*255,\s*255,\s*0\.\d+\s*\)/,
-      "gallery copy panel must use a light tint or gradient so the art stays visible",
+      /rgba\(\s*255,\s*255,\s*255,\s*0\s*\)\s*0px/,
+      "gallery copy panel must fade in from a transparent top edge",
+    );
+    assert.match(
+      glassBlock[0],
+      /rgba\(\s*255,\s*255,\s*255,\s*0\.99\s*\)\s*28px/,
+      "gallery copy panel must reach a 0.99 tint before the card copy starts",
+    );
+    assert.match(
+      glassBlock[0],
+      /rgba\(\s*255,\s*255,\s*255,\s*0\.99\s*\)\s*100%/,
+      "gallery copy panel must keep a 0.99 tint behind the lower copy",
+    );
+    const glassAlphas = [...glassBlock[0].matchAll(/rgba\(\s*255,\s*255,\s*255,\s*([0-9.]+)\s*\)/g)].map(
+      (match) => Number(match[1]),
+    );
+    assert.ok(glassAlphas.includes(0), "gallery copy panel fade must start at alpha 0");
+    for (const alpha of glassAlphas) {
+      if (alpha === 0) continue;
+      assert.ok(alpha >= 0.9, `gallery copy tint ${alpha} must be at least 0.9 behind the text`);
+    }
+    const reducedGlass = css.match(
+      /@media\s*\(prefers-reduced-transparency:\s*reduce\)\s*\{[\s\S]*?\.upclose-glass\s*\{[\s\S]*?\n\s*\}/,
+    );
+    assert.ok(reducedGlass, "globals.css must keep a reduced-transparency gallery scrim");
+    assert.match(
+      reducedGlass[0],
+      /background:\s*rgba\(\s*255,\s*255,\s*255,\s*0\.99\s*\)/,
+      "reduced-transparency gallery scrim must use the 0.99 tint",
     );
   });
 });
@@ -677,6 +732,26 @@ describe("accessibility, SEO, and UX polish", () => {
       footerSrc.includes("useSyncExternalStore"),
       "SiteFooter.jsx must use useSyncExternalStore so the client year does not hydrate-mismatch the static HTML",
     );
+    assert.match(
+      footerSrc,
+      /function getClientYear\(\)\s*\{[\s\S]*?return new Date\(\)\.getFullYear\(\);/,
+      "SiteFooter.jsx must update the copyright to the visitor's current year on the client",
+    );
+    assert.match(
+      footerSrc,
+      /function getServerYear\(\)\s*\{[\s\S]*?return new Date\(\)\.getFullYear\(\);/,
+      "SiteFooter.jsx must put the build year in the server snapshot so static HTML includes a year",
+    );
+    assert.equal(
+      footerSrc.includes("return null"),
+      false,
+      "SiteFooter.jsx must not leave the server-rendered year empty",
+    );
+    assert.equal(
+      footerSrc.includes("min-w-[4ch]"),
+      false,
+      "SiteFooter.jsx must not reserve extra year width that gaps the copyright name",
+    );
     assert.equal(
       /©\s*2026/.test(footerSrc) || footerSrc.includes("2026 Sunly"),
       false,
@@ -684,14 +759,31 @@ describe("accessibility, SEO, and UX polish", () => {
     );
     assert.ok(footerSrc.includes("Sunly Chao"), "SiteFooter.jsx must keep the copyright name");
     assert.ok(
-      footerSrc.includes("site-footer") || footerSrc.includes("bg-[var(--bg)]"),
+      footerSrc.includes("site-footer"),
       "SiteFooter.jsx must keep an opaque backing so decorative art does not cover the copyright",
     );
-    assert.ok(css.includes(".site-footer"), "globals.css must define the footer backing styles");
+    const footerBlock = css.match(/\.site-footer\s*\{[\s\S]*?\n\}/);
+    assert.ok(footerBlock, "globals.css must define the footer backing styles");
     assert.match(
-      css,
-      /\.site-footer\s*\{[\s\S]*background-color:\s*var\(--bg\)/,
+      footerBlock[0],
+      /background-color:\s*var\(--bg\)/,
       "footer backing must use the theme background so copyright stays readable in light and dark mode",
+    );
+    assert.match(
+      footerBlock[0],
+      /z-index:\s*0\s*;/,
+      "footer must use the lowest stacking value that still sits above the background layers",
+    );
+  });
+
+  it("includes a four-digit footer year in the built static HTML when that file exists", () => {
+    const htmlPath = path.join(rootDir, ".next", "server", "app", "index.html");
+    if (!fs.existsSync(htmlPath)) return;
+    const html = fs.readFileSync(htmlPath, "utf8");
+    assert.match(
+      html,
+      /<time\b[^>]*>\s*\d{4}\s*<\/time>/,
+      "built static HTML must render a four-digit year inside the footer <time> element",
     );
   });
 

@@ -137,26 +137,29 @@ body {
   cursor: grabbing;
 }
 
-/* Light scrim: project art stays sharp, copy stays WCAG AA without blur. */
+/* Light scrim: project art stays sharp, copy stays WCAG AA without blur.
+   The top 28px fade into a near-solid tint so screenshot lettering cannot
+   run through the card copy, while the art above the panel stays sharp. */
 .upclose-glass {
   color: #0a0a0a;
   background:
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.64) 0%,
-      rgba(255, 255, 255, 0.82) 100%
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0.99) 28px,
+      rgba(255, 255, 255, 0.99) 100%
     );
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .upclose-glass {
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.99);
   }
 }
 
 .site-footer {
   position: relative;
-  z-index: 10;
+  z-index: 0;
   background-color: var(--bg);
 }
 

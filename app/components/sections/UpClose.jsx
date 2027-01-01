@@ -117,7 +117,7 @@ function ProjectSlide({ project, index, active, duplicate, onCardClick }) {
         draggable={false}
         className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
       />
-      <div className="upclose-glass absolute inset-x-0 bottom-0 px-5 py-4 sm:px-8 sm:py-6 md:px-10 md:py-7">
+      <div className="upclose-glass absolute inset-x-0 bottom-0 px-5 pt-8 pb-4 sm:px-8 sm:pb-6 md:px-10 md:pb-7">
         <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#0a0a0a] sm:text-xs">
           ({String((index % projects.length) + 1).padStart(2, "0")}) {project.tag}
         </p>

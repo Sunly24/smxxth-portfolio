@@ -11,9 +11,9 @@ function getClientYear() {
 }
 
 function getServerYear() {
-  // Static HTML is generated at build time. A null snapshot keeps the
-  // prerendered markup stable so hydration does not compare years.
-  return null;
+  // Static HTML is generated at build time, so this is the build year.
+  // After hydration the client snapshot updates it to the visitor's current year.
+  return new Date().getFullYear();
 }
 
 export default function SiteFooter() {
@@ -24,12 +24,7 @@ export default function SiteFooter() {
       <div className="mx-auto max-w-5xl px-6 py-6 text-sm text-[var(--fg-faint)] sm:px-8">
         <p>
           ©{" "}
-          <time
-            className="inline-block min-w-[4ch]"
-            dateTime={year ? String(year) : undefined}
-          >
-            {year ?? ""}
-          </time>{" "}
+          <time dateTime={String(year)}>{year}</time>{" "}
           Sunly Chao
         </p>
       </div>
