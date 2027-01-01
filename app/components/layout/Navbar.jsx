@@ -208,7 +208,7 @@ export default function Navbar() {
         id={menuId}
         aria-label="Page sections"
         hidden={!menuOpen}
-        className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-clip border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
+        className="min-h-0 w-full flex-1 overflow-y-auto border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
       >
         <ul className="m-0 flex min-w-0 list-none flex-col gap-1 p-0">
           {navLinks.map((link) => (

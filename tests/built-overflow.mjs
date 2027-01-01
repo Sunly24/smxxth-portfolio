@@ -300,6 +300,51 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
           clientWidth: html.clientWidth,
           theme: box(theme),
           menu: box(menu),
+          chips: [...document.querySelectorAll("#about .tech-chip")].map((chip) => {
+            const label = chip.querySelector(".tech-chip-label");
+            const chipRect = chip.getBoundingClientRect();
+            const labelRect = label?.getBoundingClientRect();
+            const icon = chip.querySelector(".tech-chip-icon, svg");
+            const iconRect = icon?.getBoundingClientRect();
+            const style = getComputedStyle(chip);
+            const padLeft = parseFloat(style.paddingLeft) || 0;
+            const padRight = parseFloat(style.paddingRight) || 0;
+            const padTop = parseFloat(style.paddingTop) || 0;
+            const padBottom = parseFloat(style.paddingBottom) || 0;
+            return {
+              text: label?.textContent?.trim() || chip.textContent.trim(),
+              labelScroll: label?.scrollWidth ?? chip.scrollWidth,
+              labelClient: label?.clientWidth ?? chip.clientWidth,
+              chipScroll: chip.scrollWidth,
+              chipClient: chip.clientWidth,
+              labelInside:
+                !!labelRect &&
+                labelRect.left >= chipRect.left + padLeft - 0.75 &&
+                labelRect.right <= chipRect.right - padRight + 0.75 &&
+                labelRect.top >= chipRect.top + padTop - 0.75 &&
+                labelRect.bottom <= chipRect.bottom - padBottom + 0.75,
+              iconInside:
+                !iconRect ||
+                (iconRect.left >= chipRect.left + padLeft - 0.75 &&
+                  iconRect.right <= chipRect.right - padRight + 0.75 &&
+                  iconRect.top >= chipRect.top + padTop - 0.75 &&
+                  iconRect.bottom <= chipRect.bottom - padBottom + 0.75),
+            };
+          }),
+          additional: [...document.querySelectorAll("#about .rounded-2xl")]
+            .slice(1, 2)
+            .flatMap((card) => {
+              const cardRect = card.getBoundingClientRect();
+              return [...card.querySelectorAll("li, li p, h3, span")].map((el) => {
+                const rect = el.getBoundingClientRect();
+                return {
+                  text: el.textContent.trim().slice(0, 48),
+                  scroll: el.scrollWidth,
+                  client: el.clientWidth,
+                  inside: rect.right <= cardRect.right - 1 && rect.left >= cardRect.left + 1,
+                };
+              });
+            }),
         };
       })()`,
     );
@@ -421,6 +466,26 @@ try {
           metrics.menu.left >= 0 && metrics.menu.right <= metrics.clientWidth + 0.5,
           `${label}: menu button must be fully visible, right edge ${metrics.menu.right} vs clientWidth ${metrics.clientWidth}`,
         );
+      }
+
+      if (testCase.route === "/") {
+        assert.equal(metrics.chips.length, 12, `${label}: expected 12 skill chips`);
+        for (const chip of metrics.chips) {
+          assert.ok(
+            chip.labelScroll <= chip.labelClient + 0.5,
+            `${label}: chip label "${chip.text}" scrollWidth ${chip.labelScroll} exceeds clientWidth ${chip.labelClient}`,
+          );
+          assert.ok(chip.labelInside, `${label}: chip label "${chip.text}" extends past the chip box`);
+          assert.ok(chip.iconInside, `${label}: chip icon for "${chip.text}" extends past the chip box`);
+        }
+        assert.ok(metrics.additional.length > 0, `${label}: Additional Information items must be present`);
+        for (const item of metrics.additional) {
+          assert.ok(
+            item.scroll <= item.client + 0.5,
+            `${label}: Additional Information "${item.text}" scrollWidth ${item.scroll} exceeds clientWidth ${item.client}`,
+          );
+          assert.ok(item.inside, `${label}: Additional Information "${item.text}" overflows its card`);
+        }
       }
 
       if (metrics.menuPanel) {

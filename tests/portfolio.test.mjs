@@ -555,13 +555,18 @@ describe("navbar, portrait, and gallery UI", () => {
     );
     assert.match(
       css,
-      /\.tech-chip\s*\{[^}]*white-space:\s*nowrap/,
-      "skill chips must keep each label on one line so they wrap as whole chips",
+      /\.tech-chip\s*\{[^}]*max-width:\s*100%/,
+      "skill chips must stay within their card",
+    );
+    assert.match(
+      css,
+      /\.tech-chip-label\s*\{[^}]*overflow-wrap:\s*break-word/,
+      "a skill chip label may wrap only when the word is wider than the chip",
     );
     assert.equal(
-      /\.tech-chip\s*\{[^}]*overflow-wrap:\s*anywhere/.test(css) || /\.tech-chip\s*\{[^}]*break-all/.test(css),
+      /\.tech-chip(?:-label)?\s*\{[^}]*break-all/.test(css),
       false,
-      "skill chips must not break labels mid-word",
+      "skill chips must not break labels with break-all",
     );
     assert.equal(
       css.includes("scrollbar-gutter"),
