@@ -143,29 +143,29 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b transition-all ${
+      className={`sticky top-0 z-40 flex max-h-dvh flex-col border-b transition-all ${
         headerSolid
           ? "border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md"
           : "border-transparent bg-transparent"
       }`}
     >
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3 sm:px-8">
+      <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-[min(1.5rem,24px)] py-[min(0.75rem,12px)] sm:px-[min(2rem,32px)]">
         <Link
           href="/#top"
-          className="flex shrink-0 items-center text-[var(--fg)]"
+          className="flex min-w-0 max-w-full shrink items-center text-[var(--fg)]"
           aria-label="Home"
           onClick={goHome}
         >
-          <SunlyLogo className="h-8 w-auto sm:h-9" />
+          <SunlyLogo className="h-8 w-auto max-w-full sm:h-9" />
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex" aria-label="Page sections">
+        <nav className="hidden min-w-0 flex-wrap items-center gap-6 md:flex" aria-label="Page sections">
           {navLinks.map((link) => (
             <SectionLink key={link.href} link={link} active={active} />
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3.5">
+        <div className="flex shrink-0 items-center gap-2 max-md:ml-auto sm:gap-3.5">
           <div className="hidden items-center gap-3.5 md:flex lg:hidden">
             {profile.socials.map((social) => {
               const Icon = socialIcons[social.label];
@@ -188,7 +188,7 @@ export default function Navbar() {
           <button
             ref={menuButtonRef}
             type="button"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--fg)] transition-colors hover:bg-[var(--accent-soft)] md:hidden"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--fg)] transition-colors hover:bg-[var(--accent-soft)] md:hidden"
             aria-expanded={menuOpen}
             aria-controls={menuId}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -208,21 +208,21 @@ export default function Navbar() {
         id={menuId}
         aria-label="Page sections"
         hidden={!menuOpen}
-        className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
+        className="min-h-0 w-full flex-1 scroll-py-2 overflow-y-auto border-t border-[var(--border)] bg-[var(--bg)] px-6 py-4 md:hidden sm:px-8"
       >
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        <ul className="m-0 flex min-w-0 list-none flex-col gap-1 p-0">
           {navLinks.map((link) => (
-            <li key={link.href}>
+            <li key={link.href} className="min-w-0">
               <SectionLink
                 link={link}
                 active={active}
                 onNavigate={closeMenu}
-                className="flex min-h-11 items-center"
+                className="flex min-h-11 max-w-full items-center break-words"
               />
             </li>
           ))}
         </ul>
-        <div className="mt-4 flex items-center gap-4 border-t border-[var(--border)] pt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--border)] pt-4">
           {profile.socials.map((social) => {
             const Icon = socialIcons[social.label];
             if (!Icon) return null;

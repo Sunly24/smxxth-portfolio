@@ -16,7 +16,7 @@ export default function Experience() {
                   {job.dates}
                 </p>
 
-                <div>
+                <div className="min-w-0">
                   <h4 className="font-semibold text-[var(--fg)]">
                     {job.title}
                     <span className="text-[var(--fg-muted)]"> · {job.org}</span>
@@ -31,7 +31,7 @@ export default function Experience() {
                     ))}
                   </ul>
 
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div className="mt-4 flex min-w-0 max-w-full flex-wrap gap-2">
                     {job.tech.map((item) => (
                       <TechChip key={item} label={item} />
                     ))}

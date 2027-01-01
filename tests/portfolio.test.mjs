@@ -517,6 +517,62 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(navbarSrc.includes('href={`/${link.href}`}'), "Navbar.jsx section links must work from the 404 page");
     assert.ok(navbarSrc.includes("presentIds.length === 0"), "Navbar.jsx must not highlight a section on pages without those sections");
     assert.ok(navbarSrc.includes("overflow-y-auto"), "Navbar.jsx mobile menu must scroll on short screens");
+    assert.ok(navbarSrc.includes("flex-wrap"), "Navbar.jsx must wrap controls when large text no longer fits");
+    assert.ok(navbarSrc.includes("min-w-0"), "Navbar.jsx must allow the header row to shrink within the viewport");
+    assert.ok(navbarSrc.includes("max-h-dvh"), "Navbar.jsx must keep the open mobile menu inside the viewport when the header wraps");
+    assert.equal(
+      navbarSrc.includes("100dvh-4.5rem"),
+      false,
+      "Navbar.jsx must not size the mobile menu from a fixed header height",
+    );
+  });
+
+  it("keeps the contact email, about cards, and background canvas from forcing horizontal overflow", () => {
+    const contactSrc = fs.readFileSync(path.join(componentsDir, "sections", "Contact.jsx"), "utf8");
+    const aboutSrc = fs.readFileSync(path.join(componentsDir, "sections", "About.jsx"), "utf8");
+    const plumSrc = fs.readFileSync(path.join(componentsDir, "effects", "PlumBackground.jsx"), "utf8");
+    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+
+    assert.ok(contactSrc.includes("<wbr"), "Contact.jsx email address must be allowed to break at the @");
+    assert.equal(contactSrc.includes("break-all"), false, "Contact.jsx email address must not break mid-word with break-all");
+    assert.ok(contactSrc.includes("max-w-full"), "Contact.jsx email link must stay within the viewport width");
+    assert.ok(contactSrc.includes("mailto:"), "Contact.jsx must keep the mailto link");
+    assert.ok(aboutSrc.includes("min-w-0"), "About.jsx Skills and Additional Information cards must be allowed to shrink");
+    assert.ok(aboutSrc.includes("Additional Information"), "About.jsx must keep the Additional Information heading");
+    assert.equal(
+      /Additional Information[\s\S]{0,40}break-words/.test(aboutSrc) || aboutSrc.includes('break-words">Additional Information'),
+      false,
+      "About.jsx Additional Information heading must wrap between words",
+    );
+    assert.ok(
+      plumSrc.includes("document.documentElement.clientWidth"),
+      "PlumBackground.jsx must size the canvas to the layout viewport width",
+    );
+    assert.equal(
+      /width\s*=\s*window\.innerWidth/.test(plumSrc),
+      false,
+      "PlumBackground.jsx must not size the canvas from window.innerWidth",
+    );
+    assert.match(
+      css,
+      /\.tech-chip\s*\{[^}]*max-width:\s*100%/,
+      "skill chips must stay within their card",
+    );
+    assert.match(
+      css,
+      /\.tech-chip-label\s*\{[^}]*overflow-wrap:\s*break-word/,
+      "a skill chip label may wrap only when the word is wider than the chip",
+    );
+    assert.equal(
+      /\.tech-chip(?:-label)?\s*\{[^}]*break-all/.test(css),
+      false,
+      "skill chips must not break labels with break-all",
+    );
+    assert.equal(
+      css.includes("scrollbar-gutter"),
+      false,
+      "globals.css must not reserve a scrollbar gutter that shifts the normal layout",
+    );
   });
 
   it("keeps the hero portrait animation clipped inside its frame", () => {

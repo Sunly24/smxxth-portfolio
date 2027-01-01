@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { Icon } from "@iconify/react";
 import { TECH_ICON_FALLBACK, TECH_ICONS } from "@/app/data/techIcons";
 
@@ -28,8 +29,44 @@ export default function TechChip({ label }) {
     color: "currentColor",
   };
 
+  const chipRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const chip = chipRef.current;
+    if (!chip) return undefined;
+
+    const update = () => {
+      chip.classList.remove("tech-chip-wrap");
+      const label = chip.querySelector(".tech-chip-label");
+      const chipBox = chip.getBoundingClientRect();
+      const labelBox = label?.getBoundingClientRect();
+      const padRight = parseFloat(getComputedStyle(chip).paddingRight) || 0;
+      const labelOutside =
+        !!labelBox && labelBox.right > chipBox.right - padRight + 0.5;
+      if (chip.scrollWidth > chip.clientWidth + 0.5 || labelOutside) {
+        chip.classList.add("tech-chip-wrap");
+      }
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(chip);
+    if (chip.parentElement) observer.observe(chip.parentElement);
+    const mutation = new MutationObserver(update);
+    mutation.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["style", "class"],
+    });
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      mutation.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [label]);
+
   return (
-    <span className="tech-chip">
+    <span ref={chipRef} className="tech-chip">
       <Icon
         icon={entry.icon}
         className="tech-chip-icon"
@@ -37,7 +74,7 @@ export default function TechChip({ label }) {
         style={entry.color ? { color: entry.color } : undefined}
         aria-hidden="true"
       />
-      {label}
+      <span className="tech-chip-label">{label}</span>
     </span>
   );
 }

@@ -647,7 +647,7 @@ export default function UpClose() {
   return (
     <section
       aria-label="Project gallery"
-      className="relative my-12 w-screen max-w-[100vw] left-1/2 -translate-x-1/2"
+      className="relative my-12 w-full max-w-none"
     >
       <div className="mx-auto mb-4 flex max-w-5xl justify-end px-6 sm:px-8">
         <button

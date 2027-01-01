@@ -13,16 +13,18 @@ export default function Home() {
     <>
       <Navbar />
       <SocialRail />
-      <div className="mx-auto min-h-screen max-w-5xl px-6 sm:px-8">
-        <main>
+      <main className="min-h-screen">
+        <div className="mx-auto max-w-5xl px-6 sm:px-8">
           <Hero />
           <About />
           <Experience />
           <Work />
-          <UpClose />
+        </div>
+        <UpClose />
+        <div className="mx-auto max-w-5xl px-6 sm:px-8">
           <Contact />
-        </main>
-      </div>
+        </div>
+      </main>
       <SiteFooter />
     </>
   );
