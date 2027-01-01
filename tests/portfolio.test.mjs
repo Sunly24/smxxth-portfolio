@@ -517,6 +517,37 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(navbarSrc.includes('href={`/${link.href}`}'), "Navbar.jsx section links must work from the 404 page");
     assert.ok(navbarSrc.includes("presentIds.length === 0"), "Navbar.jsx must not highlight a section on pages without those sections");
     assert.ok(navbarSrc.includes("overflow-y-auto"), "Navbar.jsx mobile menu must scroll on short screens");
+    assert.ok(navbarSrc.includes("flex-wrap"), "Navbar.jsx must wrap controls when large text no longer fits");
+    assert.ok(navbarSrc.includes("min-w-0"), "Navbar.jsx must allow the header row to shrink within the viewport");
+  });
+
+  it("keeps the contact email, about cards, and background canvas from forcing horizontal overflow", () => {
+    const contactSrc = fs.readFileSync(path.join(componentsDir, "sections", "Contact.jsx"), "utf8");
+    const aboutSrc = fs.readFileSync(path.join(componentsDir, "sections", "About.jsx"), "utf8");
+    const plumSrc = fs.readFileSync(path.join(componentsDir, "effects", "PlumBackground.jsx"), "utf8");
+    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+
+    assert.ok(
+      contactSrc.includes("overflow-wrap:anywhere") || contactSrc.includes("break-all"),
+      "Contact.jsx email address must wrap or break instead of overflowing the viewport",
+    );
+    assert.ok(contactSrc.includes("max-w-full"), "Contact.jsx email link must stay within the viewport width");
+    assert.ok(aboutSrc.includes("min-w-0"), "About.jsx Skills and Additional Information cards must be allowed to shrink");
+    assert.ok(aboutSrc.includes("break-words"), "About.jsx card headings and values must wrap long text");
+    assert.ok(
+      plumSrc.includes("document.documentElement.clientWidth"),
+      "PlumBackground.jsx must size the canvas to the layout viewport width",
+    );
+    assert.equal(
+      /width\s*=\s*window\.innerWidth/.test(plumSrc),
+      false,
+      "PlumBackground.jsx must not size the canvas from window.innerWidth",
+    );
+    assert.match(
+      css,
+      /\.tech-chip\s*\{[^}]*max-width:\s*100%/,
+      "skill chips must be allowed to shrink within their card",
+    );
   });
 
   it("keeps the hero portrait animation clipped inside its frame", () => {

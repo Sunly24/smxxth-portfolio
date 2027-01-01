@@ -32,8 +32,10 @@ export default function PlumBackground() {
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      // Size to the layout viewport. Overflow can expand innerWidth and would
+      // otherwise keep the decorative canvas too wide.
+      width = document.documentElement.clientWidth;
+      height = document.documentElement.clientHeight;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -143,7 +145,7 @@ export default function PlumBackground() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10"
+      className="pointer-events-none fixed inset-0 -z-10 h-full w-full max-w-full"
       style={{
         maskImage: "radial-gradient(circle, transparent, black)",
         WebkitMaskImage: "radial-gradient(circle, transparent, black)",

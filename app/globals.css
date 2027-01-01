@@ -39,6 +39,8 @@ html.dark {
 
 html {
   scroll-behavior: smooth;
+  /* Keep 100vw equal to the layout viewport when a classic scrollbar is present. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -93,6 +95,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  max-width: 100%;
   border-radius: 4px;
   border: none;
   background: color-mix(in srgb, var(--fg) 8%, transparent);
@@ -102,6 +105,7 @@ body {
   line-height: 1.1;
   padding: 0.25rem 0.4rem;
   overflow: visible;
+  overflow-wrap: anywhere;
   transition: background 0.15s ease;
 }
 

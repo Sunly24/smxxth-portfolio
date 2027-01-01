@@ -13,19 +13,19 @@ export default function About() {
         ))}
       </div>
 
-      <div className="mt-10 grid gap-6 sm:grid-cols-2">
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--fg)]">
-            <Code2 className="h-4 w-4" strokeWidth={1.75} />
-            Skills
+      <div className="mt-10 grid min-w-0 gap-6 sm:grid-cols-2">
+        <div className="min-w-0 max-w-full rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
+          <div className="mb-3 flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--fg)]">
+            <Code2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span className="min-w-0 break-words">Skills</span>
           </div>
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             {about.skillGroups.map((group) => (
-              <div key={group.label}>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--fg-faint)]">
+              <div key={group.label} className="min-w-0">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--fg-faint)] break-words">
                   {group.label}
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex min-w-0 flex-wrap gap-2">
                   {group.items.map((skill) => (
                     <TechChip key={skill} label={skill} />
                   ))}
@@ -35,18 +35,18 @@ export default function About() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
-          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--fg)]">
-            <Info className="h-4 w-4" strokeWidth={1.75} />
-            Additional Information
+        <div className="min-w-0 max-w-full rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
+          <div className="mb-3 flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--fg)]">
+            <Info className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span className="min-w-0 break-words">Additional Information</span>
           </div>
-          <ul className="space-y-3">
+          <ul className="min-w-0 space-y-3">
             {about.additional.map((item) => (
-              <li key={item.label}>
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-faint)]">
+              <li key={item.label} className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--fg-faint)] break-words">
                   {item.label}
                 </p>
-                <p className="mt-0.5 text-sm text-[var(--fg-muted)]">{item.value}</p>
+                <p className="mt-0.5 text-sm text-[var(--fg-muted)] [overflow-wrap:anywhere] break-words">{item.value}</p>
               </li>
             ))}
           </ul>
