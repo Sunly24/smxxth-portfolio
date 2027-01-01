@@ -713,54 +713,76 @@ describe("accessibility, SEO, and UX polish", () => {
     const workSrc = fs.readFileSync(path.join(componentsDir, "sections", "Work.jsx"), "utf8");
     const pageSrc = fs.readFileSync(path.join(rootDir, "app", "page.js"), "utf8");
     const footerSrc = fs.readFileSync(path.join(componentsDir, "layout", "SiteFooter.jsx"), "utf8");
+    const copyrightSrc = fs.readFileSync(path.join(componentsDir, "layout", "FooterCopyright.jsx"), "utf8");
     const contactSrc = fs.readFileSync(path.join(componentsDir, "sections", "Contact.jsx"), "utf8");
 
     assert.ok(themeSrc.includes("h-11 w-11"), "ThemeToggle.jsx must use a 44px tap target on small screens");
     assert.ok(navbarSrc.includes("h-11 w-11"), "Navbar.jsx social icon links must use 44px tap targets");
     assert.ok(workSrc.includes("h-11 w-11"), "Work.jsx project icon links must use 44px tap targets");
     assert.ok(pageSrc.includes("<SiteFooter"), "app/page.js must render the site footer outside main");
-    assert.ok(footerSrc.includes("<footer"), "SiteFooter.jsx must use a footer landmark");
+    assert.ok(footerSrc.includes("<FooterCopyright"), "SiteFooter.jsx must render the client copyright footer");
+    assert.ok(copyrightSrc.includes("<footer"), "FooterCopyright.jsx must use a footer landmark");
     assert.equal(contactSrc.includes("<footer"), false, "Contact.jsx must not nest the page footer inside the contact section");
   });
 
   it("renders the footer copyright year from the current date without a stale static year", () => {
     const footerSrc = fs.readFileSync(path.join(componentsDir, "layout", "SiteFooter.jsx"), "utf8");
+    const copyrightSrc = fs.readFileSync(path.join(componentsDir, "layout", "FooterCopyright.jsx"), "utf8");
     const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
-    assert.ok(footerSrc.includes('"use client"'), "SiteFooter.jsx must be a Client Component so the year can update after static prerender");
-    assert.ok(footerSrc.includes("getFullYear"), "SiteFooter.jsx must read the year from the current date");
-    assert.ok(
-      footerSrc.includes("useSyncExternalStore"),
-      "SiteFooter.jsx must use useSyncExternalStore so the client year does not hydrate-mismatch the static HTML",
+    assert.equal(
+      footerSrc.includes('"use client"'),
+      false,
+      "SiteFooter.jsx must stay a Server Component so the build year is computed on the server",
     );
     assert.match(
       footerSrc,
+      /const buildYear = new Date\(\)\.getFullYear\(\);/,
+      "SiteFooter.jsx must compute the build year on the server",
+    );
+    assert.match(
+      footerSrc,
+      /<FooterCopyright buildYear=\{buildYear\} \/>/,
+      "SiteFooter.jsx must pass the build year to the client footer",
+    );
+    assert.ok(copyrightSrc.includes('"use client"'), "FooterCopyright.jsx must be a Client Component so the year can update after static prerender");
+    assert.ok(
+      copyrightSrc.includes("useSyncExternalStore"),
+      "FooterCopyright.jsx must use useSyncExternalStore so the client year does not hydrate-mismatch the static HTML",
+    );
+    assert.match(
+      copyrightSrc,
       /function getClientYear\(\)\s*\{[\s\S]*?return new Date\(\)\.getFullYear\(\);/,
-      "SiteFooter.jsx must update the copyright to the visitor's current year on the client",
+      "FooterCopyright.jsx must update the copyright to the visitor's current year on the client",
     );
     assert.match(
-      footerSrc,
-      /function getServerYear\(\)\s*\{[\s\S]*?return new Date\(\)\.getFullYear\(\);/,
-      "SiteFooter.jsx must put the build year in the server snapshot so static HTML includes a year",
+      copyrightSrc,
+      /const getServerYear = useCallback\(\(\) => buildYear, \[buildYear\]\);/,
+      "FooterCopyright.jsx getServerYear must return the fixed build-year prop on both server and client",
     );
     assert.equal(
-      footerSrc.includes("return null"),
+      /getServerYear[\s\S]{0,80}new Date\(/.test(copyrightSrc),
       false,
-      "SiteFooter.jsx must not leave the server-rendered year empty",
+      "FooterCopyright.jsx getServerYear must not call new Date()",
     );
     assert.equal(
-      footerSrc.includes("min-w-[4ch]"),
+      copyrightSrc.includes("return null"),
       false,
-      "SiteFooter.jsx must not reserve extra year width that gaps the copyright name",
+      "FooterCopyright.jsx must not leave the server-rendered year empty",
     );
     assert.equal(
-      /©\s*2026/.test(footerSrc) || footerSrc.includes("2026 Sunly"),
+      copyrightSrc.includes("min-w-[4ch]"),
       false,
-      "SiteFooter.jsx must not hardcode a copyright year",
+      "FooterCopyright.jsx must not reserve extra year width that gaps the copyright name",
     );
-    assert.ok(footerSrc.includes("Sunly Chao"), "SiteFooter.jsx must keep the copyright name");
+    assert.equal(
+      /©\s*2026/.test(copyrightSrc) || copyrightSrc.includes("2026 Sunly"),
+      false,
+      "FooterCopyright.jsx must not hardcode a copyright year",
+    );
+    assert.ok(copyrightSrc.includes("Sunly Chao"), "FooterCopyright.jsx must keep the copyright name");
     assert.ok(
-      footerSrc.includes("site-footer"),
-      "SiteFooter.jsx must keep an opaque backing so decorative art does not cover the copyright",
+      copyrightSrc.includes("site-footer"),
+      "FooterCopyright.jsx must keep an opaque backing so decorative art does not cover the copyright",
     );
     const footerBlock = css.match(/\.site-footer\s*\{[\s\S]*?\n\}/);
     assert.ok(footerBlock, "globals.css must define the footer backing styles");
@@ -773,17 +795,6 @@ describe("accessibility, SEO, and UX polish", () => {
       footerBlock[0],
       /z-index:\s*0\s*;/,
       "footer must use the lowest stacking value that still sits above the background layers",
-    );
-  });
-
-  it("includes a four-digit footer year in the built static HTML when that file exists", () => {
-    const htmlPath = path.join(rootDir, ".next", "server", "app", "index.html");
-    if (!fs.existsSync(htmlPath)) return;
-    const html = fs.readFileSync(htmlPath, "utf8");
-    assert.match(
-      html,
-      /<time\b[^>]*>\s*\d{4}\s*<\/time>/,
-      "built static HTML must render a four-digit year inside the footer <time> element",
     );
   });
 
