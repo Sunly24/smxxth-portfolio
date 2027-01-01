@@ -37,7 +37,13 @@ export default function TechChip({ label }) {
 
     const update = () => {
       chip.classList.remove("tech-chip-wrap");
-      if (chip.scrollWidth > chip.clientWidth + 1) {
+      const label = chip.querySelector(".tech-chip-label");
+      const chipBox = chip.getBoundingClientRect();
+      const labelBox = label?.getBoundingClientRect();
+      const padRight = parseFloat(getComputedStyle(chip).paddingRight) || 0;
+      const labelOutside =
+        !!labelBox && labelBox.right > chipBox.right - padRight + 0.5;
+      if (chip.scrollWidth > chip.clientWidth + 0.5 || labelOutside) {
         chip.classList.add("tech-chip-wrap");
       }
     };

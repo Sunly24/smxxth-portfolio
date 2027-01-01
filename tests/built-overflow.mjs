@@ -183,7 +183,9 @@ async function withChrome(chromePath, fn) {
         if (chrome.exitCode !== null) {
           throw new Error(`Chrome exited with ${chrome.exitCode}: ${chromeLog}`);
         }
-        const response = await fetch(`http://127.0.0.1:${debugPort}/json/version`);
+        const response = await fetch(`http://127.0.0.1:${debugPort}/json/version`, {
+          signal: AbortSignal.timeout(5000),
+        });
         if (!response.ok) return null;
         return response.json();
       },
@@ -276,6 +278,11 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
       `getComputedStyle(document.documentElement).fontSize === ${JSON.stringify(expectedFont)}`,
       `root font ${expectedFont}`,
     );
+    await cdp.send(
+      "Runtime.evaluate",
+      { expression: "document.fonts.ready", awaitPromise: true },
+      sessionId,
+    );
 
     const metrics = await evaluate(
       cdp,
@@ -300,7 +307,7 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
           clientWidth: html.clientWidth,
           theme: box(theme),
           menu: box(menu),
-          chips: [...document.querySelectorAll("#about .tech-chip")].map((chip) => {
+          chips: [...document.querySelectorAll("#about .tech-chip, #experience .tech-chip, #work .tech-chip")].map((chip) => {
             const label = chip.querySelector(".tech-chip-label");
             const chipRect = chip.getBoundingClientRect();
             const labelRect = label?.getBoundingClientRect();
@@ -311,7 +318,22 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
             const padRight = parseFloat(style.paddingRight) || 0;
             const padTop = parseFloat(style.paddingTop) || 0;
             const padBottom = parseFloat(style.paddingBottom) || 0;
+            const host = chip.closest("article") || chip.closest(".about-card") || chip.closest(".rounded-2xl");
+            const hostRect = host?.getBoundingClientRect();
+            const hostStyle = host ? getComputedStyle(host) : null;
+            const hostLeft = hostRect
+              ? hostRect.left + (parseFloat(hostStyle.paddingLeft) || 0) + (parseFloat(hostStyle.borderLeftWidth) || 0)
+              : 0;
+            const hostRight = hostRect
+              ? hostRect.right - (parseFloat(hostStyle.paddingRight) || 0) - (parseFloat(hostStyle.borderRightWidth) || 0)
+              : 0;
             return {
+              section: chip.closest("#experience") ? "experience" : chip.closest("#work") ? "work" : "skills",
+              hostLeft,
+              hostRight,
+              chipLeft: chipRect.left,
+              chipRight: chipRect.right,
+              chipInsideHost: !!hostRect && chipRect.left >= hostLeft - 0.75 && chipRect.right <= hostRight + 0.75,
               text: label?.textContent?.trim() || chip.textContent.trim(),
               labelScroll: label?.scrollWidth ?? chip.scrollWidth,
               labelClient: label?.clientWidth ?? chip.clientWidth,
@@ -330,6 +352,27 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
                   iconRect.top >= chipRect.top + padTop - 0.75 &&
                   iconRect.bottom <= chipRect.bottom - padBottom + 0.75),
             };
+          }),
+          brokenWords: [...document.querySelectorAll("#about .rounded-2xl span, #about .rounded-2xl p, #about .about-card-heading span")].flatMap((el) => {
+            const broken = [];
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            let node;
+            while ((node = walker.nextNode())) {
+              const re = /\S+/g;
+              let match;
+              while ((match = re.exec(node.textContent))) {
+                const range = document.createRange();
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                const tops = new Set(
+                  [...range.getClientRects()]
+                    .filter((rect) => rect.width > 0 && rect.height > 0)
+                    .map((rect) => Math.round(rect.top)),
+                );
+                if (tops.size > 1) broken.push(match[0]);
+              }
+            }
+            return broken;
           }),
           additional: [...document.querySelectorAll("#about .rounded-2xl")]
             .slice(1, 2)
@@ -396,6 +439,77 @@ async function measureOverflow(cdp, { pageUrl, width, height, font, theme }) {
   }
 }
 
+async function measureGallery(cdp, { pageUrl, width, theme }) {
+  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await cdp.send("Target.attachToTarget", {
+    targetId,
+    flatten: true,
+  });
+
+  try {
+    await cdp.send("Page.enable", {}, sessionId);
+    await cdp.send("Runtime.enable", {}, sessionId);
+    await cdp.send(
+      "Emulation.setDeviceMetricsOverride",
+      {
+        width,
+        height: 800,
+        deviceScaleFactor: 1,
+        mobile: false,
+      },
+      sessionId,
+    );
+    await cdp.send(
+      "Page.addScriptToEvaluateOnNewDocument",
+      {
+        source: `
+          try { localStorage.setItem("theme", ${JSON.stringify(theme)}); } catch (e) {}
+          document.documentElement.classList.toggle("dark", ${JSON.stringify(theme === "dark")});
+        `,
+      },
+      sessionId,
+    );
+    await cdp.send("Page.navigate", { url: pageUrl }, sessionId);
+    await waitForEval(
+      cdp,
+      sessionId,
+      `document.readyState === "complete" && !!document.querySelector('[aria-label="Project gallery"]')`,
+      `gallery load for ${width}px`,
+    );
+    await cdp.send(
+      "Runtime.evaluate",
+      { expression: "document.fonts.ready", awaitPromise: true },
+      sessionId,
+    );
+    await waitForEval(
+      cdp,
+      sessionId,
+      `(() => {
+        const gallery = document.querySelector('[aria-label="Project gallery"]');
+        if (!gallery) return false;
+        const rect = gallery.getBoundingClientRect();
+        return Math.abs(rect.width - document.documentElement.clientWidth) <= 0.5;
+      })()`,
+      `gallery full width at ${width}px`,
+    );
+    return evaluate(
+      cdp,
+      sessionId,
+      `(() => {
+        const rect = document.querySelector('[aria-label="Project gallery"]').getBoundingClientRect();
+        return {
+          left: rect.left,
+          width: rect.width,
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        };
+      })()`,
+    );
+  } finally {
+    await cdp.send("Target.closeTarget", { targetId }).catch(() => {});
+  }
+}
+
 const chromePath = findChrome();
 assert.ok(chromePath, "A Chrome/Chromium binary is required for the built overflow check");
 
@@ -423,7 +537,7 @@ try {
   const origin = `http://127.0.0.1:${appPort}`;
   await waitFor(
     async () => {
-      const response = await fetch(`${origin}/`);
+      const response = await fetch(`${origin}/`, { signal: AbortSignal.timeout(5000) });
       return response.ok;
     },
     { timeoutMs: 20000, intervalMs: 250, label: `production server at ${origin}` },
@@ -469,14 +583,33 @@ try {
       }
 
       if (testCase.route === "/") {
-        assert.equal(metrics.chips.length, 12, `${label}: expected 12 skill chips`);
-        for (const chip of metrics.chips) {
+        const skillChips = metrics.chips.filter((chip) => chip.section === "skills");
+        assert.equal(skillChips.length, 12, `${label}: expected 12 skill chips`);
+        const sectionChips =
+          testCase.width === 320 || testCase.width === 390
+            ? metrics.chips
+            : skillChips;
+        if (testCase.width === 320 || testCase.width === 390) {
+          assert.ok(
+            metrics.chips.some((chip) => chip.section === "experience"),
+            `${label}: expected Experience chips`,
+          );
+          assert.ok(
+            metrics.chips.some((chip) => chip.section === "work"),
+            `${label}: expected Work chips`,
+          );
+        }
+        for (const chip of sectionChips) {
           assert.ok(
             chip.labelScroll <= chip.labelClient + 0.5,
-            `${label}: chip label "${chip.text}" scrollWidth ${chip.labelScroll} exceeds clientWidth ${chip.labelClient}`,
+            `${label}: ${chip.section} chip label "${chip.text}" scrollWidth ${chip.labelScroll} exceeds clientWidth ${chip.labelClient}`,
           );
-          assert.ok(chip.labelInside, `${label}: chip label "${chip.text}" extends past the chip box`);
-          assert.ok(chip.iconInside, `${label}: chip icon for "${chip.text}" extends past the chip box`);
+          assert.ok(chip.labelInside, `${label}: ${chip.section} chip label "${chip.text}" extends past the chip box`);
+          assert.ok(chip.iconInside, `${label}: ${chip.section} chip icon for "${chip.text}" extends past the chip box`);
+          assert.ok(
+            chip.chipInsideHost,
+            `${label}: ${chip.section} chip "${chip.text}" extends outside its card or article (${chip.chipLeft.toFixed(2)}-${chip.chipRight.toFixed(2)} vs ${chip.hostLeft.toFixed(2)}-${chip.hostRight.toFixed(2)})`,
+          );
         }
         assert.ok(metrics.additional.length > 0, `${label}: Additional Information items must be present`);
         for (const item of metrics.additional) {
@@ -485,6 +618,13 @@ try {
             `${label}: Additional Information "${item.text}" scrollWidth ${item.scroll} exceeds clientWidth ${item.client}`,
           );
           assert.ok(item.inside, `${label}: Additional Information "${item.text}" overflows its card`);
+        }
+        if (testCase.width === 320 || testCase.width === 390) {
+          assert.deepEqual(
+            metrics.brokenWords,
+            [],
+            `${label}: card title or label breaks mid-word: ${metrics.brokenWords.join(", ")}`,
+          );
         }
       }
 
@@ -505,6 +645,26 @@ try {
             `${label}: menu item "${item.text}" must be fully visible after scrolling the open menu`,
           );
         }
+      }
+    }
+
+    for (const width of [390, 1280, 1440]) {
+      for (const theme of ["light", "dark"]) {
+        const gallery = await measureGallery(cdp, { pageUrl: `${origin}/`, width, theme });
+        const label = `gallery ${width}px ${theme}`;
+        assert.equal(
+          gallery.scrollWidth,
+          gallery.clientWidth,
+          `${label}: document scrollWidth ${gallery.scrollWidth} must equal clientWidth ${gallery.clientWidth}`,
+        );
+        assert.ok(
+          Math.abs(gallery.left) <= 0.5,
+          `${label}: gallery left edge ${gallery.left} must start at 0`,
+        );
+        assert.ok(
+          Math.abs(gallery.width - gallery.clientWidth) <= 0.5,
+          `${label}: gallery width ${gallery.width} must equal clientWidth ${gallery.clientWidth}`,
+        );
       }
     }
   });

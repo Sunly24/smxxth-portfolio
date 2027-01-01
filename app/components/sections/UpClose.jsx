@@ -655,8 +655,8 @@ export default function UpClose() {
   return (
     <section
       aria-label="Project gallery"
-      className="relative my-12 max-w-full left-1/2 -translate-x-1/2"
-      style={layoutWidth ? { width: layoutWidth } : { width: "100%" }}
+      className="relative my-12 max-w-none left-1/2 -translate-x-1/2"
+      style={{ width: layoutWidth ? `${layoutWidth}px` : "var(--layout-width, 100%)" }}
     >
       <div className="mx-auto mb-4 flex max-w-5xl justify-end px-6 sm:px-8">
         <button
