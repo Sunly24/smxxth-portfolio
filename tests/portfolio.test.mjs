@@ -485,13 +485,30 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(!src.includes("pb-4"), "PortraitRotator.jsx must keep the photo frame flush with the portrait");
   });
 
-  it("uses a liquid-glass panel so Up Close gallery text stays readable over the project image", () => {
+  it("keeps Up Close gallery art sharp and uses a light scrim instead of blur", () => {
     const src = fs.readFileSync(path.join(componentsDir, "sections", "UpClose.jsx"), "utf8");
     const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
-    assert.ok(src.includes("upclose-glass"), "UpClose.jsx must place gallery text on a glass panel");
+    assert.ok(src.includes("upclose-glass"), "UpClose.jsx must place gallery text on a readable panel");
     assert.equal(src.includes("bg-black/90"), false, "UpClose.jsx must not hide the project image behind an opaque black panel");
-    assert.ok(css.includes(".upclose-glass"), "globals.css must define the gallery glass panel");
-    assert.ok(css.includes("backdrop-filter: blur("), "gallery glass must blur the project image behind the copy");
+    assert.ok(src.includes("text-[#0a0a0a]"), "UpClose.jsx gallery copy must use dark text for contrast on the light scrim");
+    assert.ok(css.includes(".upclose-glass"), "globals.css must define the gallery copy panel");
+    const glassBlock = css.match(/\.upclose-glass\s*\{[\s\S]*?\n\}/);
+    assert.ok(glassBlock, "globals.css must include a .upclose-glass rule");
+    assert.equal(
+      /backdrop-filter\s*:/.test(glassBlock[0]),
+      false,
+      "gallery copy panel must not blur the project image",
+    );
+    assert.equal(
+      css.includes("backdrop-filter: blur("),
+      false,
+      "globals.css must not blur gallery art behind the copy",
+    );
+    assert.match(
+      glassBlock[0],
+      /rgba\(\s*255,\s*255,\s*255,\s*0\.\d+\s*\)/,
+      "gallery copy panel must use a light tint or gradient so the art stays visible",
+    );
   });
 });
 
@@ -649,6 +666,33 @@ describe("accessibility, SEO, and UX polish", () => {
     assert.ok(pageSrc.includes("<SiteFooter"), "app/page.js must render the site footer outside main");
     assert.ok(footerSrc.includes("<footer"), "SiteFooter.jsx must use a footer landmark");
     assert.equal(contactSrc.includes("<footer"), false, "Contact.jsx must not nest the page footer inside the contact section");
+  });
+
+  it("renders the footer copyright year from the current date without a stale static year", () => {
+    const footerSrc = fs.readFileSync(path.join(componentsDir, "layout", "SiteFooter.jsx"), "utf8");
+    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+    assert.ok(footerSrc.includes('"use client"'), "SiteFooter.jsx must be a Client Component so the year can update after static prerender");
+    assert.ok(footerSrc.includes("getFullYear"), "SiteFooter.jsx must read the year from the current date");
+    assert.ok(
+      footerSrc.includes("useSyncExternalStore"),
+      "SiteFooter.jsx must use useSyncExternalStore so the client year does not hydrate-mismatch the static HTML",
+    );
+    assert.equal(
+      /©\s*2026/.test(footerSrc) || footerSrc.includes("2026 Sunly"),
+      false,
+      "SiteFooter.jsx must not hardcode a copyright year",
+    );
+    assert.ok(footerSrc.includes("Sunly Chao"), "SiteFooter.jsx must keep the copyright name");
+    assert.ok(
+      footerSrc.includes("site-footer") || footerSrc.includes("bg-[var(--bg)]"),
+      "SiteFooter.jsx must keep an opaque backing so decorative art does not cover the copyright",
+    );
+    assert.ok(css.includes(".site-footer"), "globals.css must define the footer backing styles");
+    assert.match(
+      css,
+      /\.site-footer\s*\{[\s\S]*background-color:\s*var\(--bg\)/,
+      "footer backing must use the theme background so copyright stays readable in light and dark mode",
+    );
   });
 
   it("exports metadataBase, Open Graph, Twitter, robots, sitemap, and a themed 404 page", () => {

@@ -118,13 +118,13 @@ function ProjectSlide({ project, index, active, duplicate, onCardClick }) {
         className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
       />
       <div className="upclose-glass absolute inset-x-0 bottom-0 px-5 py-4 sm:px-8 sm:py-6 md:px-10 md:py-7">
-        <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-black/70 sm:text-xs">
+        <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#0a0a0a] sm:text-xs">
           ({String((index % projects.length) + 1).padStart(2, "0")}) {project.tag}
         </p>
         <h3 className="mt-2 max-w-lg text-2xl font-bold tracking-tight text-[#0a0a0a] sm:text-4xl md:text-5xl">
           {project.title}
         </h3>
-        <p className="mt-3 max-w-md text-sm leading-relaxed text-black/80 sm:text-base">
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-[#0a0a0a] sm:text-base">
           {project.description}
         </p>
         <span className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-black px-5 py-2.5 text-sm font-medium text-white transition group-hover:bg-black/85 sm:mt-5">
