@@ -279,6 +279,47 @@ describe("projects and experience schema", () => {
         );
       }
       assert.ok(isNonEmptyString(project.description), `Missing description for "${project.title}"`);
+      assert.ok(
+        project.imagePosition && typeof project.imagePosition === "object",
+        `Missing imagePosition for "${project.title}"`,
+      );
+      for (const breakpoint of ["mobile", "tablet", "desktop"]) {
+        const position = project.imagePosition[breakpoint];
+        assert.ok(
+          isNonEmptyString(position),
+          `Missing ${breakpoint} imagePosition for "${project.title}"`,
+        );
+      assert.match(
+        position,
+        /^(?:left|center|right|\d+(?:\.\d+)?%)\s+(?:top|center|bottom|\d+(?:\.\d+)?%)$/,
+        `Invalid ${breakpoint} imagePosition for "${project.title}": ${position}`,
+      );
+      if (project.title === "JONGBAN-STORE" && breakpoint === "mobile") {
+        assert.equal(
+          position,
+          "28% 22%",
+          "JONGBAN-STORE mobile crop must shift right far enough to show the whole bag",
+        );
+      }
+      }
+      if (project.imageZoom) {
+        for (const breakpoint of ["mobile", "tablet", "desktop"]) {
+          assert.match(
+            String(project.imageZoom[breakpoint] ?? ""),
+            /^\d+(?:\.\d+)?$/,
+            `Invalid ${breakpoint} imageZoom for "${project.title}"`,
+          );
+        }
+      }
+      if (project.imageOrigin) {
+        for (const breakpoint of ["mobile", "tablet", "desktop"]) {
+          assert.match(
+            String(project.imageOrigin[breakpoint] ?? ""),
+            /^(?:left|center|right|\d+(?:\.\d+)?%)\s+(?:top|center|bottom|\d+(?:\.\d+)?%)$/,
+            `Invalid ${breakpoint} imageOrigin for "${project.title}"`,
+          );
+        }
+      }
       assert.ok(isNonEmptyString(project.tag), `Missing tag for "${project.title}"`);
       assert.ok(isNonEmptyString(project.label), `Missing label for "${project.title}"`);
       assert.ok(
@@ -485,13 +526,223 @@ describe("navbar, portrait, and gallery UI", () => {
     assert.ok(!src.includes("pb-4"), "PortraitRotator.jsx must keep the photo frame flush with the portrait");
   });
 
-  it("uses a liquid-glass panel so Up Close gallery text stays readable over the project image", () => {
-    const src = fs.readFileSync(path.join(componentsDir, "sections", "UpClose.jsx"), "utf8");
-    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
-    assert.ok(src.includes("upclose-glass"), "UpClose.jsx must place gallery text on a glass panel");
+  it("keeps Up Close gallery art sharp and uses a near-solid scrim instead of blur", () => {
+    const rawSrc = fs.readFileSync(path.join(componentsDir, "sections", "UpClose.jsx"), "utf8");
+    const rawCss = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+    const src = rawSrc.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const css = rawCss.replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.ok(src.includes("upclose-glass"), "UpClose.jsx must place gallery text on a readable panel");
     assert.equal(src.includes("bg-black/90"), false, "UpClose.jsx must not hide the project image behind an opaque black panel");
-    assert.ok(css.includes(".upclose-glass"), "globals.css must define the gallery glass panel");
-    assert.ok(css.includes("backdrop-filter: blur("), "gallery glass must blur the project image behind the copy");
+    assert.match(
+      src,
+      /uppercase tracking-\[0\.18em\] text-\[#0a0a0a\]/,
+      "UpClose.jsx gallery eyebrow must use dark text on the light scrim",
+    );
+    assert.match(
+      src,
+      /font-bold tracking-tight text-\[#0a0a0a\]/,
+      "UpClose.jsx gallery title must use dark text on the light scrim",
+    );
+    assert.match(
+      src,
+      /leading-snug text-\[#0a0a0a\]/,
+      "UpClose.jsx gallery description must use dark text on the light scrim",
+    );
+    assert.equal(
+      (src.match(/text-\[#0a0a0a\]/g) || []).length,
+      3,
+      "UpClose.jsx must set dark text on the eyebrow, title, and description",
+    );
+    assert.equal(
+      src.includes("upclose-glass-rexform"),
+      false,
+      "UpClose.jsx must use the same near-solid scrim on every gallery card",
+    );
+    const glassBlock = css.match(/\.upclose-glass\s*\{[\s\S]*?\n\}/);
+    assert.ok(glassBlock, "globals.css must include a .upclose-glass rule");
+    assert.equal(
+      /backdrop-filter\s*:/.test(glassBlock[0]),
+      false,
+      "gallery copy panel must not blur the project image",
+    );
+    assert.equal(
+      css.includes("backdrop-filter: blur("),
+      false,
+      "globals.css must not blur gallery art behind the copy",
+    );
+    assert.match(
+      src,
+      /pt-6/,
+      "UpClose.jsx must keep gallery copy below the faded top of the panel",
+    );
+    assert.match(
+      src,
+      /className="[^"]*line-clamp-2[^"]*sm:line-clamp-none[^"]*"/,
+      "UpClose.jsx must clamp gallery descriptions only below the small-screen breakpoint",
+    );
+    assert.match(
+      src,
+      /className="upclose-art-frame relative w-full overflow-hidden[^"]*"/,
+      "UpClose.jsx must give gallery art its own frame so the card can grow with the copy",
+    );
+    assert.match(
+      src,
+      /className="upclose-art-zoom absolute inset-0"/,
+      "UpClose.jsx must wrap gallery art so a streak crop can zoom without moving the copy",
+    );
+    assert.match(
+      src,
+      /"--upclose-zoom-mobile":\s*project\.imageZoom\?\.mobile \?\? "1"/,
+      "UpClose.jsx must pass the mobile image zoom to the card",
+    );
+    assert.match(
+      src,
+      /"--upclose-origin-mobile":\s*project\.imageOrigin\?\.mobile \?\? "50% 50%"/,
+      "UpClose.jsx must pass the mobile image origin to the card",
+    );
+    assert.match(
+      src,
+      /"--upclose-pos-mobile":\s*project\.imagePosition\.mobile/,
+      "UpClose.jsx must pass the mobile image position to the card",
+    );
+    assert.match(
+      src,
+      /"--upclose-pos-tablet":\s*project\.imagePosition\.tablet/,
+      "UpClose.jsx must pass the tablet image position to the card",
+    );
+    assert.match(
+      src,
+      /"--upclose-pos-desktop":\s*project\.imagePosition\.desktop/,
+      "UpClose.jsx must pass the desktop image position to the card",
+    );
+    assert.match(
+      src,
+      /className="upclose-art object-cover/,
+      "UpClose.jsx must render the positioned gallery image",
+    );
+    assert.match(
+      src,
+      /className="upclose-card[^"]*self-stretch[^"]*"/,
+      "UpClose.jsx gallery cards must fill the stretched row height",
+    );
+    assert.equal(
+      /className="upclose-card[^"]*\boverflow-hidden\b/.test(src),
+      false,
+      "UpClose.jsx gallery cards must not clip copy with overflow-hidden",
+    );
+    assert.equal(
+      /className="upclose-card[^"]*(?:\bh-\[|\bmax-h-|\bh-screen\b)/.test(src),
+      false,
+      "UpClose.jsx gallery cards must not use a fixed height or max-height",
+    );
+    const cardRule = css.match(/\.upclose-card\s*\{[^}]*\}/);
+    assert.equal(
+      cardRule ? /(?:^|[^-])(?:max-)?height\s*:/.test(cardRule[0]) : false,
+      false,
+      "gallery cards must not set a fixed height or max-height",
+    );
+    assert.match(
+      src,
+      /upclose-track flex items-stretch/,
+      "UpClose.jsx must stretch gallery cards in a row to the same height",
+    );
+    assert.match(
+      src,
+      /<h3 className="[^"]*break-words[^"]*"/,
+      "UpClose.jsx gallery titles must wrap instead of running into the card padding",
+    );
+    assert.match(
+      src,
+      /var\(--upclose-pos-mobile,\s*50%\s+50%\)/,
+      "UpClose.jsx must fall back when the mobile image position is missing",
+    );
+    assert.match(
+      src,
+      /var\(--upclose-pos-tablet,\s*50%\s+50%\)/,
+      "UpClose.jsx must fall back when the tablet image position is missing",
+    );
+    assert.match(
+      src,
+      /var\(--upclose-pos-desktop,\s*50%\s+50%\)/,
+      "UpClose.jsx must fall back when the desktop image position is missing",
+    );
+    assert.match(
+      css,
+      /\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-mobile,\s*50%\s+50%\)/,
+      "gallery art must use the mobile image position",
+    );
+    assert.match(
+      css,
+      /@media\s*\(max-width:\s*359px\)\s*\{[\s\S]*?\[data-project="JONGBAN"\]\s*\.upclose-art\s*\{[^}]*object-position:\s*18%\s+22%/,
+      "narrow phones must keep the full JONGBAN logo in view",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*640px\)\s*\{[\s\S]*?\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-tablet,\s*50%\s+50%\)/,
+      "gallery art must use the tablet image position from 640px",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*?\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-desktop,\s*50%\s+50%\)/,
+      "gallery art must use the desktop image position from 1024px",
+    );
+    assert.match(
+      css,
+      /\.upclose-art-frame\s*\{[^}]*height:\s*300px/,
+      "gallery art frame must keep a stable mobile height",
+    );
+    assert.match(
+      css,
+      /\.upclose-art-zoom\s*\{[^}]*transform:\s*scale\(var\(--upclose-zoom-mobile,\s*1\)\)/,
+      "gallery art must use the mobile streak zoom",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*768px\)\s*\{[\s\S]*?\.upclose-art-zoom\s*\{[^}]*transform:\s*scale\(var\(--upclose-zoom-desktop,\s*1\)\)/,
+      "gallery art must drop the streak zoom once the headline crop fits",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*1000px\)\s*\{[\s\S]*?\[data-project="REXFORM"\]\s*\.upclose-art\s*\{[^}]*object-position:\s*var\(--upclose-pos-desktop,\s*50%\s+50%\)/,
+      "wide tablet Rexform cards must use the desktop crop so the buttons stay above the fade",
+    );
+    assert.match(
+      css,
+      /@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*?\[data-project="DERTAM"\]\s*\.upclose-art-frame\s*\{[^}]*height:\s*340px/,
+      "desktop DERTAM art must be tall enough for the phone headlines to clear the fade",
+    );
+    assert.match(
+      glassBlock[0],
+      /rgba\(\s*255,\s*255,\s*255,\s*0\s*\)\s*0px/,
+      "gallery copy panel must fade in from a transparent top edge",
+    );
+    assert.match(
+      glassBlock[0],
+      /rgba\(\s*255,\s*255,\s*255,\s*0\.99\s*\)\s*20px/,
+      "gallery copy panel must reach a 0.99 tint before the card copy starts",
+    );
+    assert.match(
+      glassBlock[0],
+      /rgba\(\s*255,\s*255,\s*255,\s*0\.99\s*\)\s*100%/,
+      "gallery copy panel must keep a 0.99 tint behind the lower copy",
+    );
+    const glassAlphas = [...glassBlock[0].matchAll(/rgba\(\s*255,\s*255,\s*255,\s*([0-9.]+)\s*\)/g)].map(
+      (match) => Number(match[1]),
+    );
+    assert.ok(glassAlphas.includes(0), "gallery copy panel fade must start at alpha 0");
+    for (const alpha of glassAlphas) {
+      if (alpha === 0) continue;
+      assert.ok(alpha >= 0.9, `gallery copy tint ${alpha} must be at least 0.9 behind the text`);
+    }
+    const reducedGlass = css.match(
+      /@media\s*\(prefers-reduced-transparency:\s*reduce\)\s*\{[\s\S]*?\.upclose-glass\s*\{[\s\S]*?\n\s*\}/,
+    );
+    assert.ok(reducedGlass, "globals.css must keep a reduced-transparency gallery scrim");
+    assert.match(
+      reducedGlass[0],
+      /background:\s*rgba\(\s*255,\s*255,\s*255,\s*0\.99\s*\)/,
+      "reduced-transparency gallery scrim must use the 0.99 tint",
+    );
   });
 });
 
@@ -641,14 +892,89 @@ describe("accessibility, SEO, and UX polish", () => {
     const workSrc = fs.readFileSync(path.join(componentsDir, "sections", "Work.jsx"), "utf8");
     const pageSrc = fs.readFileSync(path.join(rootDir, "app", "page.js"), "utf8");
     const footerSrc = fs.readFileSync(path.join(componentsDir, "layout", "SiteFooter.jsx"), "utf8");
+    const copyrightSrc = fs.readFileSync(path.join(componentsDir, "layout", "FooterCopyright.jsx"), "utf8");
     const contactSrc = fs.readFileSync(path.join(componentsDir, "sections", "Contact.jsx"), "utf8");
 
     assert.ok(themeSrc.includes("h-11 w-11"), "ThemeToggle.jsx must use a 44px tap target on small screens");
     assert.ok(navbarSrc.includes("h-11 w-11"), "Navbar.jsx social icon links must use 44px tap targets");
     assert.ok(workSrc.includes("h-11 w-11"), "Work.jsx project icon links must use 44px tap targets");
     assert.ok(pageSrc.includes("<SiteFooter"), "app/page.js must render the site footer outside main");
-    assert.ok(footerSrc.includes("<footer"), "SiteFooter.jsx must use a footer landmark");
+    assert.ok(footerSrc.includes("<FooterCopyright"), "SiteFooter.jsx must render the client copyright footer");
+    assert.ok(copyrightSrc.includes("<footer"), "FooterCopyright.jsx must use a footer landmark");
     assert.equal(contactSrc.includes("<footer"), false, "Contact.jsx must not nest the page footer inside the contact section");
+  });
+
+  it("renders the footer copyright year from the current date without a stale static year", () => {
+    const footerSrc = fs.readFileSync(path.join(componentsDir, "layout", "SiteFooter.jsx"), "utf8");
+    const copyrightSrc = fs.readFileSync(path.join(componentsDir, "layout", "FooterCopyright.jsx"), "utf8");
+    const css = fs.readFileSync(path.join(rootDir, "app", "globals.css"), "utf8");
+    assert.equal(
+      footerSrc.includes('"use client"'),
+      false,
+      "SiteFooter.jsx must stay a Server Component so the build year is computed on the server",
+    );
+    assert.match(
+      footerSrc,
+      /const buildYear = new Date\(\)\.getFullYear\(\);/,
+      "SiteFooter.jsx must compute the build year on the server",
+    );
+    assert.match(
+      footerSrc,
+      /<FooterCopyright buildYear=\{buildYear\} \/>/,
+      "SiteFooter.jsx must pass the build year to the client footer",
+    );
+    assert.ok(copyrightSrc.includes('"use client"'), "FooterCopyright.jsx must be a Client Component so the year can update after static prerender");
+    assert.ok(
+      copyrightSrc.includes("useSyncExternalStore"),
+      "FooterCopyright.jsx must use useSyncExternalStore so the client year does not hydrate-mismatch the static HTML",
+    );
+    assert.match(
+      copyrightSrc,
+      /function getClientYear\(\)\s*\{[\s\S]*?return new Date\(\)\.getFullYear\(\);/,
+      "FooterCopyright.jsx must update the copyright to the visitor's current year on the client",
+    );
+    assert.match(
+      copyrightSrc,
+      /const getServerYear = useCallback\(\(\) => buildYear, \[buildYear\]\);/,
+      "FooterCopyright.jsx getServerYear must return the fixed build-year prop on both server and client",
+    );
+    assert.equal(
+      /getServerYear[\s\S]{0,80}new Date\(/.test(copyrightSrc),
+      false,
+      "FooterCopyright.jsx getServerYear must not call new Date()",
+    );
+    assert.equal(
+      copyrightSrc.includes("return null"),
+      false,
+      "FooterCopyright.jsx must not leave the server-rendered year empty",
+    );
+    assert.equal(
+      copyrightSrc.includes("min-w-[4ch]"),
+      false,
+      "FooterCopyright.jsx must not reserve extra year width that gaps the copyright name",
+    );
+    assert.equal(
+      /©\s*2026/.test(copyrightSrc) || copyrightSrc.includes("2026 Sunly"),
+      false,
+      "FooterCopyright.jsx must not hardcode a copyright year",
+    );
+    assert.ok(copyrightSrc.includes("Sunly Chao"), "FooterCopyright.jsx must keep the copyright name");
+    assert.ok(
+      copyrightSrc.includes("site-footer"),
+      "FooterCopyright.jsx must keep an opaque backing so decorative art does not cover the copyright",
+    );
+    const footerBlock = css.match(/\.site-footer\s*\{[\s\S]*?\n\}/);
+    assert.ok(footerBlock, "globals.css must define the footer backing styles");
+    assert.match(
+      footerBlock[0],
+      /background-color:\s*var\(--bg\)/,
+      "footer backing must use the theme background so copyright stays readable in light and dark mode",
+    );
+    assert.match(
+      footerBlock[0],
+      /z-index:\s*0\s*;/,
+      "footer must use the lowest stacking value that still sits above the background layers",
+    );
   });
 
   it("exports metadataBase, Open Graph, Twitter, robots, sitemap, and a themed 404 page", () => {

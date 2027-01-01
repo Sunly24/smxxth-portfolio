@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "bun test",
+    "test:built": "bun tests/built-footer.mjs",
     "check": "bun run lint && bun test"
   },
   "dependencies": {

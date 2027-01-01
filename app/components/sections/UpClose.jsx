@@ -107,29 +107,47 @@ function ProjectSlide({ project, index, active, duplicate, onCardClick }) {
       draggable={false}
       onClick={(event) => onCardClick(event)}
       onDragStart={(event) => event.preventDefault()}
-      className="group relative h-[78vw] max-h-[420px] min-h-[300px] w-[82vw] max-w-[920px] shrink-0 overflow-hidden rounded-2xl text-left sm:h-[42vw] sm:min-h-[320px] sm:rounded-3xl"
+      data-project={project.label}
+      className="upclose-card group relative flex w-[82vw] max-w-[920px] shrink-0 flex-col self-stretch rounded-2xl text-left sm:rounded-3xl"
+      style={{
+        "--upclose-pos-mobile": project.imagePosition.mobile ?? "var(--upclose-pos-mobile, 50% 50%)",
+        "--upclose-pos-tablet": project.imagePosition.tablet ?? "var(--upclose-pos-tablet, 50% 50%)",
+        "--upclose-pos-desktop": project.imagePosition.desktop ?? "var(--upclose-pos-desktop, 50% 50%)",
+        "--upclose-zoom-mobile": project.imageZoom?.mobile ?? "1",
+        "--upclose-zoom-tablet": project.imageZoom?.tablet ?? "1",
+        "--upclose-zoom-desktop": project.imageZoom?.desktop ?? "1",
+        "--upclose-origin-mobile": project.imageOrigin?.mobile ?? "50% 50%",
+        "--upclose-origin-tablet": project.imageOrigin?.tablet ?? "50% 50%",
+        "--upclose-origin-desktop": project.imageOrigin?.desktop ?? "50% 50%",
+      }}
     >
-      <Image
-        src={project.image}
-        alt={duplicate ? "" : project.title}
-        fill
-        sizes="(max-width: 920px) 82vw, 920px"
-        draggable={false}
-        className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-      />
-      <div className="upclose-glass absolute inset-x-0 bottom-0 px-5 py-4 sm:px-8 sm:py-6 md:px-10 md:py-7">
-        <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-black/70 sm:text-xs">
+      <div className="upclose-art-frame relative w-full overflow-hidden rounded-t-2xl sm:rounded-t-3xl">
+        <div className="upclose-art-zoom absolute inset-0">
+          <Image
+            src={project.image}
+            alt={duplicate ? "" : project.title}
+            fill
+            sizes="(max-width: 920px) 82vw, 920px"
+            draggable={false}
+            className="upclose-art object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+          />
+        </div>
+      </div>
+      <div className="upclose-glass relative -mt-5 flex flex-1 flex-col rounded-b-2xl px-5 pt-6 pb-3 sm:rounded-b-3xl sm:px-8 sm:pt-7 sm:pb-4 md:px-10">
+        <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#0a0a0a] sm:text-xs">
           ({String((index % projects.length) + 1).padStart(2, "0")}) {project.tag}
         </p>
-        <h3 className="mt-2 max-w-lg text-2xl font-bold tracking-tight text-[#0a0a0a] sm:text-4xl md:text-5xl">
+        <h3 className="mt-1 max-w-lg break-words text-xl font-bold tracking-tight text-[#0a0a0a] sm:text-3xl md:text-4xl">
           {project.title}
         </h3>
-        <p className="mt-3 max-w-md text-sm leading-relaxed text-black/80 sm:text-base">
+        <p className="mt-1.5 line-clamp-2 max-w-md text-sm leading-snug text-[#0a0a0a] sm:mt-2 sm:line-clamp-none sm:text-base">
           {project.description}
         </p>
-        <span className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-black px-5 py-2.5 text-sm font-medium text-white transition group-hover:bg-black/85 sm:mt-5">
-          View project
-          <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
+        <span className="mt-auto inline-flex w-fit items-center gap-2 pt-2.5 sm:pt-3">
+          <span className="inline-flex items-center gap-2 rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition group-hover:bg-black/85 sm:px-5">
+            View project
+            <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
+          </span>
         </span>
       </div>
     </a>
@@ -654,7 +672,7 @@ export default function UpClose() {
       </div>
       <div
         ref={trackRef}
-        className={`upclose-track flex gap-4 overflow-x-hidden px-[9vw] pb-2 sm:gap-6 ${
+        className={`upclose-track flex items-stretch gap-4 overflow-x-hidden px-[9vw] pb-2 sm:gap-6 ${
           dragging ? "is-dragging" : ""
         }`}
       >
